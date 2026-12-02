@@ -1,29 +1,51 @@
-.PHONY: help install test test-api test-e2e test-smoke test-regression test-integration test-performance lint format typecheck coverage security clean pre-commit-install pre-commit-run allure
+.PHONY: help install install-dev test test-api test-e2e test-smoke test-regression test-integration test-performance test-parallel lint format format-fix typecheck coverage security clean pre-commit-install pre-commit-run allure check ci docs
 
 # Default target
 help:
-	@echo "Available targets:"
-	@echo "  install           - Install dependencies and Playwright browsers"
+	@echo "Automated E2E & API Test Suite - Available targets:"
+	@echo ""
+	@echo "Installation:"
+	@echo "  install           - Install production dependencies and Playwright browsers"
+	@echo "  install-dev       - Install all dependencies (production + dev)"
+	@echo ""
+	@echo "Testing:"
 	@echo "  test              - Run all tests (API + E2E)"
-	@echo "  test-api          - Run API tests only"
-	@echo "  test-e2e          - Run E2E tests only"
-	@echo "  test-smoke        - Run smoke tests"
-	@echo "  test-regression   - Run regression suite"
-	@echo "  test-integration  - Run integration tests"
+	@echo "  test-api          - Run API tests only (no browser required)"
+	@echo "  test-e2e          - Run E2E tests only (requires Playwright)"
+	@echo "  test-smoke        - Run smoke tests (quick sanity checks)"
+	@echo "  test-regression   - Run full regression suite"
+	@echo "  test-integration  - Run integration tests (cross-endpoint workflows)"
 	@echo "  test-performance  - Run performance tests"
+	@echo "  test-parallel     - Run tests in parallel using pytest-xdist"
+	@echo ""
+	@echo "Code Quality:"
 	@echo "  lint              - Run ruff linting"
-	@echo "  format            - Run ruff formatting"
+	@echo "  format            - Check code formatting with ruff"
+	@echo "  format-fix        - Auto-fix formatting issues with ruff"
 	@echo "  typecheck         - Run mypy type checking"
-	@echo "  coverage          - Run tests with coverage report"
 	@echo "  security          - Run pip-audit security scan"
-	@echo "  clean             - Clean up generated files"
+	@echo "  check             - Run all quality checks (lint + format + typecheck + security)"
+	@echo ""
+	@echo "Coverage & Reporting:"
+	@echo "  coverage          - Run tests with coverage report (HTML + XML)"
+	@echo "  allure            - Generate and serve Allure report"
+	@echo "  docs              - Build documentation (if configured)"
+	@echo ""
+	@echo "CI/CD:"
+	@echo "  ci                - Run full CI pipeline (check + test + coverage)"
+	@echo ""
+	@echo "Maintenance:"
+	@echo "  clean             - Clean up generated files and caches"
 	@echo "  pre-commit-install - Install pre-commit hooks"
 	@echo "  pre-commit-run    - Run pre-commit hooks on all files"
-	@echo "  allure            - Generate and serve Allure report"
 
-# Install dependencies
+# Installation
 install:
 	pip install -r requirements.txt
+	python -m playwright install --with-deps chromium
+
+install-dev:
+	pip install -r requirements.txt -r requirements-dev.txt
 	python -m playwright install --with-deps chromium
 
 # Run all tests
@@ -54,6 +76,10 @@ test-integration:
 test-performance:
 	pytest -m "performance" -v --tb=short --durations=10
 
+# Run tests in parallel
+test-parallel:
+	pytest -n auto -v --tb=short --durations=10
+
 # Run linting
 lint:
 	ruff check .
@@ -70,6 +96,10 @@ format-fix:
 typecheck:
 	mypy .
 
+# Run security audit
+security:
+	pip-audit --desc
+
 # Run tests with coverage
 coverage:
 	pytest --cov=utils --cov=pages --cov=config \
@@ -77,9 +107,14 @@ coverage:
 		--cov-report=html:reports/coverage-html \
 		--cov-report=xml:reports/coverage.xml
 
-# Run security audit
-security:
-	pip-audit --desc
+# Generate and serve Allure report
+allure:
+	pytest --alluredir=allure-results
+	allure serve allure-results
+
+# Build documentation (placeholder)
+docs:
+	@echo "Documentation build not configured. Add sphinx to requirements-dev.txt to enable."
 
 # Clean up generated files
 clean:
@@ -96,17 +131,29 @@ pre-commit-install:
 pre-commit-run:
 	pre-commit run --all-files
 
-# Generate and serve Allure report
-allure:
-	pytest --alluredir=allure-results
-	allure serve allure-results
-
 # Run all quality checks
 check: lint format typecheck security
 
-# Run all tests with coverage and quality checks
+# Run full CI pipeline locally
 ci: check test coverage
 
-# Parallel test execution
-test-parallel:
-	pytest -n auto -v --tb=short --durations=10
+# Quick development cycle: format, lint, test
+dev: format-fix lint test
+
+# Run tests with specific marker and generate reports
+test-report:
+	pytest -v --tb=short --durations=10 \
+		--junitxml=reports/junit.xml \
+		--html=reports/report.html --self-contained-html
+
+# Run only failed tests from last run (requires pytest-cache)
+test-failed:
+	pytest --last-failed -v --tb=short
+
+# Run tests with verbose output and capture
+test-verbose:
+	pytest -v -s --tb=long --durations=20
+
+# Watch mode for development (requires pytest-watch)
+test-watch:
+	ptw --clear --runner "pytest -v --tb=short" tests/
