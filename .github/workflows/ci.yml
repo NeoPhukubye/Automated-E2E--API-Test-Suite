@@ -5,6 +5,7 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 env:
   BASE_URL: https://fakestoreapi.com
@@ -19,11 +20,13 @@ env:
   API_TIMEOUT: 30
   VERIFY_SSL: true
   MOCK_API: false
+  PYTHON_VERSION: "3.12"
 
 jobs:
   lint-and-typecheck:
     name: Lint & Type Check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,7 +34,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "${{ env.PYTHON_VERSION }}"
           cache: "pip"
 
       - name: Install dependencies
@@ -50,9 +53,11 @@ jobs:
         run: mypy .
 
   api-tests:
-    name: API Tests
+    name: API Tests (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
     steps:
@@ -73,15 +78,15 @@ jobs:
       - name: Run API tests
         run: |
           pytest tests/api/ -v --tb=short --durations=10 -m "api" \
-            --junitxml=reports/api-junit.xml \
-            --html=reports/api-report.html --self-contained-html
+            --junitxml=reports/api-junit-${{ matrix.python-version }}.xml \
+            --html=reports/api-report-${{ matrix.python-version }}.html --self-contained-html
 
       - name: Upload API test report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: api-report-${{ matrix.python-version }}
-          path: reports/api-report.html
+          path: reports/api-report-${{ matrix.python-version }}.html
           retention-days: 7
 
       - name: Upload API JUnit results
@@ -89,12 +94,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: api-junit-${{ matrix.python-version }}
-          path: reports/api-junit.xml
+          path: reports/api-junit-${{ matrix.python-version }}.xml
           retention-days: 7
 
   e2e-tests:
     name: E2E Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -102,7 +108,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "${{ env.PYTHON_VERSION }}"
           cache: "pip"
 
       - name: Install dependencies
@@ -146,6 +152,7 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -153,7 +160,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "${{ env.PYTHON_VERSION }}"
           cache: "pip"
 
       - name: Install dependencies
@@ -186,3 +193,75 @@ jobs:
           name: coverage-xml
           path: reports/coverage.xml
           retention-days: 7
+
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pip-audit
+
+      - name: Run pip-audit
+        run: pip-audit --desc
+
+  pre-commit:
+    name: Pre-commit Hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run pre-commit hooks
+        run: pre-commit run --all-files
+
+  # Summary job to ensure all required checks pass
+  ci-summary:
+    name: CI Summary
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, api-tests, e2e-tests, coverage, security-audit, pre-commit]
+    if: always()
+    steps:
+      - name: Check job statuses
+        run: |
+          echo "Lint & Type Check: ${{ needs.lint-and-typecheck.result }}"
+          echo "API Tests: ${{ needs.api-tests.result }}"
+          echo "E2E Tests: ${{ needs.e2e-tests.result }}"
+          echo "Coverage: ${{ needs.coverage.result }}"
+          echo "Security Audit: ${{ needs.security-audit.result }}"
+          echo "Pre-commit: ${{ needs.pre-commit.result }}"
+          
+          if [[ "${{ needs.lint-and-typecheck.result }}" != "success" ]] || \
+             [[ "${{ needs.api-tests.result }}" != "success" ]] || \
+             [[ "${{ needs.e2e-tests.result }}" != "success" ]] || \
+             [[ "${{ needs.coverage.result }}" != "success" ]] || \
+             [[ "${{ needs.security-audit.result }}" != "success" ]] || \
+             [[ "${{ needs.pre-commit.result }}" != "success" ]]; then
+            echo "Some CI jobs failed!"
+            exit 1
+          fi
+          echo "All CI jobs passed!"
