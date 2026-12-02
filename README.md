@@ -1,5 +1,15 @@
 # Automated E2E & API Test Suite
 
+[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
+[![Pytest](https://img.shields.io/badge/pytest-8.3.5-green)](https://pytest.org/)
+[![Playwright](https://img.shields.io/badge/playwright-1.64.0-blue)](https://playwright.dev/)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI Status](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/ci.yml/badge.svg)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions)
+[![Coverage](https://img.shields.io/badge/coverage-80%25%2B-brightgreen)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions)
+[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
+[![Type Checked: MyPy](https://img.shields.io/badge/type%20checked-mypy-blue.svg)](https://mypy-lang.org/)
+[![Security: pip-audit](https://img.shields.io/badge/security-pip--audit-red)](https://github.com/pypa/pip-audit)
+
 Comprehensive automated test framework for the [FakeStore API](https://fakestoreapi.com) and [Sauce Demo](https://www.saucedemo.com) web application.
 
 ## Tech Stack
@@ -14,6 +24,9 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 | Reporting | Allure + pytest-html |
 | Coverage | pytest-cov |
 | Data Generation | Faker |
+| Linting | Ruff |
+| Type Checking | MyPy |
+| Security | pip-audit |
 
 ## Project Structure
 
@@ -32,8 +45,34 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 ├── tests/
 │   ├── conftest.py          # Root fixtures (API client, mocking, Allure hooks)
 │   ├── api/                 # API test suite
+│   │   ├── __init__.py
+│   │   ├── test_auth.py
+│   │   ├── test_carts.py
+│   │   ├── test_products.py
+│   │   ├── test_users.py
+│   │   ├── test_pagination.py
+│   │   ├── test_negative.py
+│   │   ├── test_performance.py
+│   │   ├── test_integration.py
+│   │   ├── test_data_consistency.py
+│   │   ├── test_response_metadata.py
+│   │   ├── test_error_responses.py
+│   │   ├── test_token.py
+│   │   └── test_carts_edge_cases.py
 │   └── e2e/                 # End-to-end UI test suite
-│       └── conftest.py      # E2E fixtures (login/page objects, screenshots)
+│       ├── __init__.py
+│       ├── conftest.py
+│       ├── test_login.py
+│       ├── test_cart_flow.py
+│       ├── test_checkout_flow.py
+│       ├── test_checkout_validation.py
+│       ├── test_navigation.py
+│       ├── test_navigation_enhanced.py
+│       ├── test_product_browsing.py
+│       ├── test_product_detail.py
+│       ├── test_responsive.py
+│       ├── test_sorting_and_filters.py
+│       └── test_user_variants.py
 ├── utils/                   # Shared utilities
 │   ├── __init__.py
 │   ├── api_client.py        # HTTP client with retry/timeout logic
@@ -43,7 +82,12 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 ├── .github/workflows/ci.yml # CI pipeline
 ├── pytest.ini               # Pytest configuration and markers
 ├── requirements.txt         # Python dependencies
-└── .env.example             # Environment variable template
+├── requirements-dev.txt     # Development dependencies
+├── Makefile                 # Common development tasks
+├── .pre-commit-config.yaml  # Pre-commit hooks
+├── .editorconfig            # Editor configuration
+├── .env.example             # Environment variable template
+└── LICENSE                  # MIT License
 ```
 
 ## Setup
@@ -60,6 +104,7 @@ source .venv/bin/activate  # Linux/macOS
 
 # Install dependencies
 pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # Install Playwright browser (required for E2E tests)
 python -m playwright install --with-deps chromium
@@ -77,7 +122,7 @@ Settings are loaded from environment variables (see `.env.example`):
 | `BASE_URL` | `https://fakestoreapi.com` | Base URL for API tests |
 | `UI_BASE_URL` | `https://www.saucedemo.com` | Base URL for E2E tests |
 | `HEADLESS` | `true` | Run browser in headless mode |
-| `BROWSER` | `chromium` | Browser for Playwright |
+| `BROWSER` | `chromium` | Browser for Playwright (chromium, firefox, webkit) |
 | `TIMEOUT` | `30` | Default timeout (seconds) |
 | `RETRIES` | `3` | Retry attempts for retryable API responses |
 | `VIEWPORT_WIDTH` | `1280` | Browser viewport width |
@@ -110,6 +155,9 @@ pytest tests/api/test_auth.py
 
 # Parallel execution
 pytest -n auto
+
+# With coverage
+pytest --cov=utils --cov=pages --cov=config --cov-report=term-missing --cov-report=html:reports/coverage-html
 ```
 
 ### Mocked API Mode
@@ -146,12 +194,18 @@ pytest --html=reports/report.html --self-contained-html
 | `integration` | Multi-step/cross-endpoint workflows |
 | `performance` | Response time and performance checks |
 | `external` | Tests requiring real external network access |
+| `slow` | Slow running tests (>5s) |
+| `serial` | Tests that must run serially |
 
 ## CI
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
-- **API tests** on Python 3.10, 3.11, and 3.12 with retries, coverage, JUnit, HTML, and Allure artifacts.
-- **E2E tests** on Python 3.11 with Playwright Chromium and failure artifacts (reports/screenshots).
+- **Lint & Type Check**: Ruff + MyPy on Python 3.12
+- **API Tests**: Matrix across Python 3.10, 3.11, 3.12 with retries, coverage, JUnit, HTML, and Allure artifacts
+- **E2E Tests**: Playwright Chromium on Python 3.12 with failure artifacts (reports/screenshots)
+- **Coverage**: Coverage reports (HTML + XML) with 7-day retention
+
+All jobs upload artifacts with 7-day retention.
 
 ## Target Applications
 
@@ -160,3 +214,46 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 | FakeStore API | https://fakestoreapi.com | API tests (products, carts, users, auth) |
 | Sauce Demo | https://www.saucedemo.com | E2E browser tests |
 
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run quality checks: `make check`
+5. Run tests: `make test`
+6. Commit your changes: `git commit -m 'Add amazing feature'`
+7. Push to the branch: `git push origin feature/amazing-feature`
+8. Open a Pull Request
+
+### Development Workflow
+
+```bash
+# Install pre-commit hooks
+make pre-commit-install
+
+# Run all quality checks
+make check
+
+# Run tests with coverage
+make coverage
+
+# Generate Allure report
+make allure
+```
+
+### Code Style
+
+- Formatting: Ruff (line length 120)
+- Linting: Ruff with strict rules
+- Type Checking: MyPy (strict mode for source code)
+- Security: pip-audit for vulnerability scanning
+
+## License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+## Contact
+
+Neo Phukubye - nephujhb025@student.wethinkcode.co.za
+
+Project Link: https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite
