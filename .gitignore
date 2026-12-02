@@ -30,17 +30,49 @@ junit.xml
 .mypy_cache/
 .ruff_cache/
 .tox/
+.pdm/
+.poetry/
 
 # Playwright
 playwright-report/
 test-results/
+*.trace.zip
 
 # IDE
 .idea/
 .vscode/
 *.swp
 *.swo
+*.sublime-project
+*.sublime-workspace
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sqlite
+*.db
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+temp/
+
+# Docker
+.docker/
+
+# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Misc
+*.bak
+*.backup
+*.orig
