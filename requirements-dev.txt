@@ -1,0 +1,20 @@
+# Development dependencies
+# Install with: pip install -r requirements-dev.txt
+
+# Linting & type checking
+ruff==0.7.0
+mypy==1.11.2
+types-requests==2.32.3.20240614
+
+# Security audit
+pip-audit==2.7.0
+
+# Documentation (optional)
+# sphinx==7.4.0
+# sphinx-rtd-theme==2.0.0
+
+# Additional testing utilities (optional)
+# pytest-benchmark==4.0.0
+# pytest-timeout==2.3.0
+# pytest-randomly==3.15.0
+# hypothesis==6.100.0
