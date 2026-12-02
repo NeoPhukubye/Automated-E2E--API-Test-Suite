@@ -1,0 +1,39 @@
+# CODEOWNERS - Automated E2E & API Test Suite
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Lines starting with '#' are comments.
+# Each line is a file pattern followed by one or more owners.
+# Owners can be GitHub usernames or team names.
+
+# Global owners for all files
+* @NeoPhukubye
+
+# Configuration files
+/config/ @NeoPhukubye
+/.github/ @NeoPhukubye
+/pytest.ini @NeoPhukubye
+/requirements.txt @NeoPhukubye
+/requirements-dev.txt @NeoPhukubye
+/Makefile @NeoPhukubye
+/.pre-commit-config.yaml @NeoPhukubye
+/.editorconfig @NeoPhukubye
+/pyproject.toml @NeoPhukubye
+
+# Core utilities
+/utils/ @NeoPhukubye
+
+# Page Object Models
+/pages/ @NeoPhukubye
+
+# API Tests
+/tests/api/ @NeoPhukubye
+
+# E2E Tests
+/tests/e2e/ @NeoPhukubye
+
+# Test fixtures
+/tests/fixtures/ @NeoPhukubye
+
+# Documentation
+/README.md @NeoPhukubye
+/LICENSE @NeoPhukubye
