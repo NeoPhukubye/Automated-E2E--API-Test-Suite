@@ -1,7 +1,8 @@
 """Common assertion helpers for tests."""
 
+import re
 import allure
-from typing import Any, List, Optional, Union
+from typing import Any, List, Optional, Union, Sequence, Mapping
 from jsonschema import ValidationError
 from requests.models import Response
 
@@ -78,11 +79,32 @@ def assert_list_not_empty(items: List[Any], message: str = "") -> None:
     assert len(items) > 0, msg
 
 
+def assert_list_length(
+    items: Sequence[Any], expected: int, message: str = ""
+) -> None:
+    """Assert a list has an exact length."""
+    msg = message or f"Expected list length {expected}, got {len(items)}"
+    assert len(items) == expected, msg
+
+
+def assert_list_unique(items: Sequence[Any], message: str = "") -> None:
+    """Assert all items in a list are unique."""
+    msg = message or f"Expected unique items, found duplicates: {[x for x in items if items.count(x) > 1]}"
+    assert len(items) == len(set(items)), msg
+
+
 def assert_has_keys(data: dict[str, Any], required_keys: List[str], message: str = ""):
     """Assert a dictionary has all required keys."""
     missing = [k for k in required_keys if k not in data]
     msg = message or f"Missing required keys: {missing}"
     assert not missing, msg
+
+
+def assert_has_no_keys(data: dict[str, Any], forbidden_keys: List[str], message: str = ""):
+    """Assert a dictionary does not contain any forbidden keys."""
+    present = [k for k in forbidden_keys if k in data]
+    msg = message or f"Forbidden keys present: {present}"
+    assert not present, msg
 
 
 def assert_field_type(
@@ -108,11 +130,48 @@ def assert_field_value(
     assert actual == expected, msg
 
 
+def assert_field_not_empty(
+    data: dict[str, Any], field: str, message: str = ""
+):
+    """Assert a field exists and is not empty/None."""
+    assert field in data, f"Field '{field}' not in data"
+    actual = data[field]
+    msg = message or f"Field '{field}' should not be empty, got {actual!r}"
+    assert actual is not None and actual != "", msg
+
+
+def assert_field_in_range(
+    data: dict[str, Any],
+    field: str,
+    min_val: Optional[float] = None,
+    max_val: Optional[float] = None,
+    message: str = "",
+):
+    """Assert a numeric field is within a range."""
+    assert field in data, f"Field '{field}' not in data"
+    value = data[field]
+    if min_val is not None:
+        msg = message or f"Field '{field}' value {value} < minimum {min_val}"
+        assert value >= min_val, msg
+    if max_val is not None:
+        msg = message or f"Field '{field}' value {value} > maximum {max_val}"
+        assert value <= max_val, msg
+
+
 def assert_response_time(response, max_seconds: float, message: str = ""):
     """Assert response time is within acceptable limit."""
     elapsed = response.elapsed.total_seconds()
     msg = message or f"Response time {elapsed:.3f}s exceeds limit {max_seconds}s"
     assert elapsed <= max_seconds, msg
+
+
+def assert_response_time_range(
+    response, min_seconds: float, max_seconds: float, message: str = ""
+):
+    """Assert response time is within a range."""
+    elapsed = response.elapsed.total_seconds()
+    msg = message or f"Response time {elapsed:.3f}s outside range [{min_seconds}, {max_seconds}]"
+    assert min_seconds <= elapsed <= max_seconds, msg
 
 
 def assert_content_type(
@@ -129,6 +188,13 @@ def assert_headers_present(response, headers: List[str], message: str = ""):
     missing = [h for h in headers if h not in response.headers]
     msg = message or f"Missing headers: {missing}"
     assert not missing, msg
+
+
+def assert_header_value(response, header: str, expected: str, message: str = ""):
+    """Assert a response header has the expected value."""
+    actual = response.headers.get(header, "")
+    msg = message or f"Header '{header}' expected '{expected}', got '{actual}'"
+    assert actual == expected, msg
 
 
 def assert_field_exists(data: dict[str, Any], field: str, message: str = ""):
@@ -153,6 +219,22 @@ def assert_list_not_contains(items: list[Any], unexpected_item: Any, message: st
     """Assert a list does not contain a specific item."""
     msg = message or f"Expected list to not contain {unexpected_item!r}"
     assert unexpected_item not in items, msg
+
+
+def assert_list_contains_all(items: list[Any], expected_items: list[Any], message: str = ""):
+    """Assert a list contains all expected items."""
+    missing = [item for item in expected_items if item not in items]
+    msg = message or f"Expected list to contain all of {expected_items}, missing: {missing}"
+    assert not missing, msg
+
+
+def assert_list_is_sorted(
+    items: Sequence[Any], key: Optional[Any] = None, reverse: bool = False, message: str = ""
+):
+    """Assert a list is sorted."""
+    sorted_items = sorted(items, key=key, reverse=reverse)
+    msg = message or f"Expected list to be sorted (reverse={reverse}): {items} != {sorted_items}"
+    assert items == sorted_items, msg
 
 
 def assert_dict_equal(
@@ -183,6 +265,15 @@ def assert_dict_subset(
     assert not missing, msg
 
 
+def assert_dict_keys_match(
+    data: dict[str, Any], expected_keys: set[str], message: str = ""
+):
+    """Assert dictionary keys exactly match expected set."""
+    actual_keys = set(data.keys())
+    msg = message or f"Keys mismatch: expected {expected_keys}, got {actual_keys}"
+    assert actual_keys == expected_keys, msg
+
+
 def assert_numeric_range(
     value: Union[int, float],
     min_val: Optional[float] = None,
@@ -200,10 +291,14 @@ def assert_numeric_range(
 
 def assert_string_matches(value: str, pattern: str, message: str = ""):
     """Assert a string matches a regex pattern."""
-    import re
-
     msg = message or f"String '{value}' does not match pattern '{pattern}'"
     assert re.match(pattern, value), msg
+
+
+def assert_string_not_matches(value: str, pattern: str, message: str = ""):
+    """Assert a string does not match a regex pattern."""
+    msg = message or f"String '{value}' unexpectedly matches pattern '{pattern}'"
+    assert not re.match(pattern, value), msg
 
 
 def assert_string_length(
@@ -216,6 +311,18 @@ def assert_string_length(
     if max_len is not None:
         msg = message or f"String length {len(value)} exceeds maximum {max_len}"
         assert len(value) <= max_len, msg
+
+
+def assert_string_contains(value: str, substring: str, message: str = ""):
+    """Assert a string contains a substring."""
+    msg = message or f"String '{value}' does not contain '{substring}'"
+    assert substring in value, msg
+
+
+def assert_string_not_contains(value: str, substring: str, message: str = ""):
+    """Assert a string does not contain a substring."""
+    msg = message or f"String '{value}' unexpectedly contains '{substring}'"
+    assert substring not in value, msg
 
 
 def assert_is_true(value: Any, message: str = ""):
@@ -286,3 +393,22 @@ def assert_almost_equal(
     """Assert two floats are almost equal within given decimal places."""
     msg = message or f"Expected {actual} ≈ {expected} (places={places})"
     assert round(abs(actual - expected), places) == 0, msg
+
+
+def assert_url_contains(response, fragment: str, message: str = ""):
+    """Assert the response URL contains a fragment."""
+    actual = response.url
+    msg = message or f"Expected URL to contain '{fragment}', got '{actual}'"
+    assert fragment in actual, msg
+
+
+def assert_not_empty(value: Any, message: str = ""):
+    """Assert a value is not empty (not None, not empty string/list/dict)."""
+    msg = message or f"Expected non-empty value, got {value!r}"
+    assert value is not None and value != "" and value != [] and value != {}, msg
+
+
+def assert_empty(value: Any, message: str = ""):
+    """Assert a value is empty (None, empty string/list/dict)."""
+    msg = message or f"Expected empty value, got {value!r}"
+    assert value is None or value == "" or value == [] or value == {}, msg
