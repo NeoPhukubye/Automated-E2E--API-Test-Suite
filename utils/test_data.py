@@ -1,6 +1,7 @@
 """Randomized test data generation using Faker."""
 
-from typing import Any, Dict, List, Optional
+import string
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from dataclasses import dataclass, field
 from faker import Faker
 
@@ -315,3 +316,243 @@ class DataGenerator:
         if sort is not None:
             params["sort"] = sort
         return params
+
+    def generate_uuid(self) -> str:
+        """Generate a UUID string."""
+        import uuid
+        return str(uuid.uuid4())
+
+    def generate_hex_color(self) -> str:
+        """Generate a random hex color code."""
+        return f"#{self._fake.random_int(0, 0xFFFFFF):06x}"
+
+    def generate_ipv4(self) -> str:
+        """Generate a random IPv4 address."""
+        return self._fake.ipv4()
+
+    def generate_mac_address(self) -> str:
+        """Generate a random MAC address."""
+        return self._fake.mac_address()
+
+    def generate_credit_card(self) -> Dict[str, str]:
+        """Generate fake credit card data."""
+        return {
+            "number": self._fake.credit_card_number(),
+            "exp_month": str(self._fake.credit_card_exp_month()),
+            "exp_year": str(self._fake.credit_card_exp_year()),
+            "cvv": str(self._fake.random_int(100, 999)),
+            "holder": self._fake.name(),
+        }
+
+    def generate_person_with_ssn(self) -> Dict[str, str]:
+        """Generate a person with SSN (US only)."""
+        return {
+            "name": self._fake.name(),
+            "ssn": self._fake.ssn(),
+            "date_of_birth": self._fake.date_of_birth().isoformat(),
+            "address": self._fake.address().replace("\n", ", "),
+        }
+
+    def generate_company(self) -> Dict[str, str]:
+        """Generate company information."""
+        return {
+            "name": self._fake.company(),
+            "catch_phrase": self._fake.catch_phrase(),
+            "bs": self._fake.bs(),
+            "email": self._fake.company_email(),
+            "url": self._fake.company_url(),
+        }
+
+    def generate_job(self) -> Dict[str, str]:
+        """Generate job information."""
+        return {
+            "title": self._fake.job(),
+            "company": self._fake.company(),
+            "department": self._fake.random_element([
+                "Engineering", "Marketing", "Sales", "HR", "Finance",
+                "Operations", "Customer Support", "Product",
+            ]),
+        }
+
+    def generate_file_upload(self) -> Dict[str, Any]:
+        """Generate file upload test data."""
+        return {
+            "filename": self._fake.file_name(),
+            "content_type": self._fake.mime_type(),
+            "size": self._fake.random_int(1, 10 * 1024 * 1024),
+            "content": self._fake.text(max_nb_chars=1000),
+        }
+
+    def generate_api_key(self, length: int = 32) -> str:
+        """Generate a random API key."""
+        return "".join(self._fake.random_choices(string.ascii_letters + string.digits, length=length))
+
+    def generate_password_variants(self) -> Dict[str, str]:
+        """Generate various password types for testing."""
+        return {
+            "simple": self._fake.password(length=8),
+            "strong": self._fake.password(length=16, special_chars=True),
+            "numeric": "".join(self._fake.random_choices(string.digits, length=12)),
+            "alphanumeric": self._fake.password(length=12, digits=True, upper_case=True, lower_case=True),
+            "with_special": f"P@ssw0rd!{self._fake.random_int(100, 999)}",
+            "empty": "",
+            "single_char": "a",
+        }
+
+    def generate_edge_case_strings(self) -> Dict[str, str]:
+        """Generate edge case strings for boundary testing."""
+        return {
+            "empty": "",
+            "single_space": " ",
+            "whitespace_only": "   \t\n   ",
+            "newline": "\n",
+            "tab": "\t",
+            "null_byte": "\x00",
+            "unicode": "こんにちは世界",
+            "emoji": "🚀✨🎉",
+            "sql_injection": "'; DROP TABLE users; --",
+            "xss": "<script>alert('xss')</script>",
+            "very_long": "x" * 10000,
+            "mixed": "Normal text with 123 numbers and !@#$ symbols",
+        }
+
+    def generate_date_ranges(self) -> Dict[str, Tuple[str, str]]:
+        """Generate various date ranges for testing."""
+        return {
+            "past_week": (self.date_between("-7d", "today"), self.date_between("-7d", "today")),
+            "past_month": (self.date_between("-30d", "today"), self.date_between("-30d", "today")),
+            "future_week": (self.date_between("today", "+7d"), self.date_between("today", "+7d")),
+            "future_month": (self.date_between("today", "+30d"), self.date_between("today", "+30d")),
+            "wide_range": (self.date_between("-365d", "today"), self.date_between("today", "+365d")),
+            "single_day": (self.date_between("today", "today"), self.date_between("today", "today")),
+        }
+
+    def generate_numeric_ranges(self) -> Dict[str, Tuple[float, float]]:
+        """Generate numeric ranges for boundary testing."""
+        return {
+            "zero_to_one": (0.0, 1.0),
+            "negative_to_positive": (-1000.0, 1000.0),
+            "min_float": (0.01, 0.99),
+            "max_float": (999999.99, 9999999.99),
+            "integer_range": (1.0, 100.0),
+            "very_large": (1e10, 1e15),
+            "very_small": (1e-10, 1e-5),
+        }
+
+    def generate_string_lengths(self) -> Dict[str, str]:
+        """Generate strings of various lengths for boundary testing."""
+        return {
+            "empty": "",
+            "1_char": "a",
+            "10_chars": "a" * 10,
+            "100_chars": "a" * 100,
+            "1000_chars": "a" * 1000,
+            "10000_chars": "a" * 10000,
+        }
+
+    def generate_list_sizes(self) -> Dict[str, List[Any]]:
+        """Generate lists of various sizes for testing."""
+        return {
+            "empty": [],
+            "single_item": [1],
+            "small": list(range(10)),
+            "medium": list(range(100)),
+            "large": list(range(1000)),
+        }
+
+    def generate_special_characters(self) -> str:
+        """Generate string with special characters."""
+        special = "!@#$%^&*()_+-=[]{}|;:,.<>?/~`"
+        return "".join(self._fake.random_choices(special, length=20))
+
+    def generate_case_variations(self, text: str) -> Dict[str, str]:
+        """Generate case variations of text."""
+        return {
+            "lower": text.lower(),
+            "upper": text.upper(),
+            "title": text.title(),
+            "swap": text.swapcase(),
+            "original": text,
+        }
+
+    def generate_url_variations(self) -> Dict[str, str]:
+        """Generate URL variations for testing."""
+        base = self._fake.url()
+        return {
+            "http": base.replace("https://", "http://"),
+            "https": base,
+            "with_port": f"{base}:{self._fake.random_int(8000, 9999)}",
+            "with_path": f"{base}/{self._fake.word()}",
+            "with_query": f"{base}?{self._fake.word()}={self._fake.word()}",
+            "with_fragment": f"{base}#{self._fake.word()}",
+            "trailing_slash": f"{base}/",
+            "no_protocol": base.replace("https://", ""),
+        }
+
+    def generate_json_payload(self, depth: int = 3) -> Dict[str, Any]:
+        """Generate a nested JSON payload for testing."""
+        if depth <= 0:
+            return self.generate_product_payload()
+
+        return {
+            "id": self.random_int(1, 1000),
+            "name": self._fake.name(),
+            "active": self.random_bool(),
+            "score": self.random_float(0, 100),
+            "tags": [self._fake.word() for _ in range(self.random_int(1, 5))],
+            "nested": self.generate_json_payload(depth - 1),
+        }
+
+    def generate_query_string(self, num_params: int = 5) -> str:
+        """Generate a query string with random parameters."""
+        params = [f"{self._fake.word()}={self._fake.word()}" for _ in range(num_params)]
+        return "&".join(params)
+
+    def generate_form_data(self) -> Dict[str, Any]:
+        """Generate form data for POST requests."""
+        return {
+            "username": self.username(),
+            "email": self.email(),
+            "password": self.password(),
+            "confirm_password": self.password(),
+            "first_name": self.first_name(),
+            "last_name": self.last_name(),
+            "phone": self.phone_number(),
+            "address": self.address().replace("\n", ", "),
+            "city": self.city(),
+            "state": self.state(),
+            "zip": self.postal_code(),
+            "country": self.country(),
+        }
+
+    def generate_graphql_query(self) -> Dict[str, str]:
+        """Generate GraphQL query and variables."""
+        return {
+            "query": """
+                query GetUser($id: ID!) {
+                    user(id: $id) {
+                        id
+                        name
+                        email
+                    }
+                }
+            """,
+            "variables": {"id": str(self.random_int(1, 100))},
+        }
+
+    def generate_graphql_mutation(self) -> Dict[str, str]:
+        """Generate GraphQL mutation and variables."""
+        return {
+            "query": """
+                mutation CreateUser($input: UserInput!) {
+                    createUser(input: $input) {
+                        id
+                        name
+                        email
+                    }
+                }
+            """,
+            "variables": {
+                "input": self.generate_form_data()
+            },
+        }
