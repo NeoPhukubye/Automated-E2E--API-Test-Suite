@@ -2,8 +2,7 @@
 
 import os
 import warnings
-from typing import Any, Optional, Literal, ClassVar
-from pathlib import Path
+from typing import Any, Optional, Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -133,7 +132,15 @@ class Settings(BaseSettings):
             raise ValueError("Must be a valid HTTP/HTTPS URL")
         return v.rstrip("/")
 
-    @field_validator("HEADLESS", "VERIFY_SSL", "MOCK_API", "CI", "GITHUB_ACTIONS", "ALLURE_CLEAN", mode="before")
+    @field_validator(
+        "HEADLESS",
+        "VERIFY_SSL",
+        "MOCK_API",
+        "CI",
+        "GITHUB_ACTIONS",
+        "ALLURE_CLEAN",
+        mode="before",
+    )
     @classmethod
     def parse_bool(cls, v: str | bool) -> bool:
         """Parse boolean from string or bool."""
