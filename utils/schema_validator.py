@@ -1,7 +1,7 @@
 """JSON Schema validation contracts for API responses using Pydantic models."""
 
 from typing import Any, Dict, List, Optional, Sequence, TypeVar, Union
-from pydantic import BaseModel, Field, ConfigDict, ValidationError
+from pydantic import BaseModel, Field, ConfigDict
 from pydantic.alias_generators import to_camel
 
 
@@ -306,9 +306,7 @@ def validate_users(users: List[dict[str, Any]]) -> List[User]:
     return [validate_user_schema(u) for u in users]
 
 
-def validate_items(
-    items: Sequence[dict[str, Any]], model: type[T]
-) -> List[T]:
+def validate_items(items: Sequence[dict[str, Any]], model: type[T]) -> List[T]:
     """Validate a sequence of items against a Pydantic model.
 
     Generic helper that can validate any list of items against any model.
@@ -329,9 +327,7 @@ def validate_items(
     return [model.model_validate(item) for item in items]
 
 
-def validate_single_item(
-    item: dict[str, Any], model: type[T]
-) -> T:
+def validate_single_item(item: dict[str, Any], model: type[T]) -> T:
     """Validate a single item against a Pydantic model.
 
     Generic helper that can validate any single item against any model.
@@ -389,7 +385,7 @@ def get_schema_for_type(entity_type: str) -> Optional[Dict[str, Any]]:
     return schemas.get(entity_type)
 
 
-def get_model_for_type(entity_type: str) -> Optional[type]:
+def get_model_for_type(entity_type: str) -> Optional[type[BaseModel]]:
     """Return the Pydantic model for a given entity type.
 
     Args:
@@ -434,9 +430,13 @@ def validate_response(
 
     if is_list:
         if not isinstance(response_data, list):
-            raise TypeError(f"Expected list for {entity_type}, got {type(response_data).__name__}")
+            raise TypeError(
+                f"Expected list for {entity_type}, got {type(response_data).__name__}"
+            )
         return validate_items(response_data, model)
     else:
         if not isinstance(response_data, dict):
-            raise TypeError(f"Expected dict for {entity_type}, got {type(response_data).__name__}")
+            raise TypeError(
+                f"Expected dict for {entity_type}, got {type(response_data).__name__}"
+            )
         return model.model_validate(response_data)
