@@ -2,7 +2,7 @@
 
 import re
 import allure
-from typing import Any, List, Optional, Union, Sequence, Mapping
+from typing import Any, List, Optional, Union, Sequence
 from jsonschema import ValidationError
 from requests.models import Response
 
@@ -79,9 +79,7 @@ def assert_list_not_empty(items: List[Any], message: str = "") -> None:
     assert len(items) > 0, msg
 
 
-def assert_list_length(
-    items: Sequence[Any], expected: int, message: str = ""
-) -> None:
+def assert_list_length(items: Sequence[Any], expected: int, message: str = "") -> None:
     """Assert a list has an exact length."""
     msg = message or f"Expected list length {expected}, got {len(items)}"
     assert len(items) == expected, msg
@@ -89,7 +87,10 @@ def assert_list_length(
 
 def assert_list_unique(items: Sequence[Any], message: str = "") -> None:
     """Assert all items in a list are unique."""
-    msg = message or f"Expected unique items, found duplicates: {[x for x in items if items.count(x) > 1]}"
+    msg = (
+        message
+        or f"Expected unique items, found duplicates: {[x for x in items if items.count(x) > 1]}"
+    )
     assert len(items) == len(set(items)), msg
 
 
@@ -100,7 +101,9 @@ def assert_has_keys(data: dict[str, Any], required_keys: List[str], message: str
     assert not missing, msg
 
 
-def assert_has_no_keys(data: dict[str, Any], forbidden_keys: List[str], message: str = ""):
+def assert_has_no_keys(
+    data: dict[str, Any], forbidden_keys: List[str], message: str = ""
+):
     """Assert a dictionary does not contain any forbidden keys."""
     present = [k for k in forbidden_keys if k in data]
     msg = message or f"Forbidden keys present: {present}"
@@ -130,9 +133,7 @@ def assert_field_value(
     assert actual == expected, msg
 
 
-def assert_field_not_empty(
-    data: dict[str, Any], field: str, message: str = ""
-):
+def assert_field_not_empty(data: dict[str, Any], field: str, message: str = ""):
     """Assert a field exists and is not empty/None."""
     assert field in data, f"Field '{field}' not in data"
     actual = data[field]
@@ -170,7 +171,10 @@ def assert_response_time_range(
 ):
     """Assert response time is within a range."""
     elapsed = response.elapsed.total_seconds()
-    msg = message or f"Response time {elapsed:.3f}s outside range [{min_seconds}, {max_seconds}]"
+    msg = (
+        message
+        or f"Response time {elapsed:.3f}s outside range [{min_seconds}, {max_seconds}]"
+    )
     assert min_seconds <= elapsed <= max_seconds, msg
 
 
@@ -221,19 +225,30 @@ def assert_list_not_contains(items: list[Any], unexpected_item: Any, message: st
     assert unexpected_item not in items, msg
 
 
-def assert_list_contains_all(items: list[Any], expected_items: list[Any], message: str = ""):
+def assert_list_contains_all(
+    items: list[Any], expected_items: list[Any], message: str = ""
+):
     """Assert a list contains all expected items."""
     missing = [item for item in expected_items if item not in items]
-    msg = message or f"Expected list to contain all of {expected_items}, missing: {missing}"
+    msg = (
+        message
+        or f"Expected list to contain all of {expected_items}, missing: {missing}"
+    )
     assert not missing, msg
 
 
 def assert_list_is_sorted(
-    items: Sequence[Any], key: Optional[Any] = None, reverse: bool = False, message: str = ""
+    items: Sequence[Any],
+    key: Optional[Any] = None,
+    reverse: bool = False,
+    message: str = "",
 ):
     """Assert a list is sorted."""
     sorted_items = sorted(items, key=key, reverse=reverse)
-    msg = message or f"Expected list to be sorted (reverse={reverse}): {items} != {sorted_items}"
+    msg = (
+        message
+        or f"Expected list to be sorted (reverse={reverse}): {items} != {sorted_items}"
+    )
     assert items == sorted_items, msg
 
 
