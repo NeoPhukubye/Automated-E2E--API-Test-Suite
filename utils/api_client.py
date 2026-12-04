@@ -5,11 +5,12 @@ with automatic retries, configurable timeouts, SSL verification, session managem
 detailed request/response logging, and rate limiting.
 """
 
+import aiohttp
 import asyncio
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Optional, Dict, List, Callable, Awaitable
+from typing import Any, Optional, Dict, List, Callable
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -26,6 +27,7 @@ logger = logging.getLogger(__name__)
 
 class HTTPMethod(str, Enum):
     """Supported HTTP methods."""
+
     GET = "GET"
     POST = "POST"
     PUT = "PUT"
@@ -122,9 +124,7 @@ class BaseAPIClient(ABC):
         pass
 
     @abstractmethod
-    def _execute_request(
-        self, method: str, url: str, **kwargs: Any
-    ) -> Response:
+    def _execute_request(self, method: str, url: str, **kwargs: Any) -> Any:
         """Execute the HTTP request."""
         pass
 
@@ -189,7 +189,7 @@ class BaseAPIClient(ABC):
         return self._last_request_log
 
     @abstractmethod
-    def close(self) -> None:
+    def close(self) -> Any:
         """Close the underlying session."""
         pass
 
@@ -391,8 +391,6 @@ class AsyncAPIClient(BaseAPIClient):
     async def _get_session(self) -> "aiohttp.ClientSession":
         """Get or create the aiohttp session."""
         if self._session is None or self._session.closed:
-            import aiohttp
-
             if self._connector is None or self._connector.closed:
                 self._connector = aiohttp.TCPConnector(
                     limit=self._max_concurrent,
@@ -424,15 +422,14 @@ class AsyncAPIClient(BaseAPIClient):
         self, method: str, url: str, **kwargs: Any
     ) -> "aiohttp.ClientResponse":
         """Execute the HTTP request asynchronously."""
-        import aiohttp
-
         session = await self._get_session()
+        assert self._semaphore is not None
         async with self._semaphore:
             return await session.request(method, url, **kwargs)
 
     async def request(
         self, method: HTTPMethod | str, endpoint: str, **kwargs: Any
-    ) -> "aiohttp.ClientResponse":
+    ) -> Response:
         """Perform an HTTP request to the given endpoint asynchronously."""
         url = self._build_url(endpoint)
         start_time = time.perf_counter()
@@ -464,7 +461,7 @@ class AsyncAPIClient(BaseAPIClient):
 
             req_response = RequestsResponse()
             req_response.status_code = response.status
-            req_response.headers = response.headers
+            req_response.headers.update(response.headers)
             req_response._content = response_text.encode()
             req_response.url = str(response.url)
 
@@ -488,37 +485,37 @@ class AsyncAPIClient(BaseAPIClient):
                 f"Request failed for {url}: {e}", request_log=log
             ) from e
 
-    async def get(self, endpoint: str, **kwargs: Any) -> "aiohttp.ClientResponse":
+    async def get(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform a GET request to the given endpoint."""
         return await self.request(HTTPMethod.GET, endpoint, **kwargs)
 
     async def post(
         self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
-    ) -> "aiohttp.ClientResponse":
+    ) -> Response:
         """Perform a POST request to the given endpoint."""
         return await self.request(HTTPMethod.POST, endpoint, json=json, **kwargs)
 
     async def put(
         self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
-    ) -> "aiohttp.ClientResponse":
+    ) -> Response:
         """Perform a PUT request to the given endpoint."""
         return await self.request(HTTPMethod.PUT, endpoint, json=json, **kwargs)
 
     async def patch(
         self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
-    ) -> "aiohttp.ClientResponse":
+    ) -> Response:
         """Perform a PATCH request to the given endpoint."""
         return await self.request(HTTPMethod.PATCH, endpoint, json=json, **kwargs)
 
-    async def delete(self, endpoint: str, **kwargs: Any) -> "aiohttp.ClientResponse":
+    async def delete(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform a DELETE request to the given endpoint."""
         return await self.request(HTTPMethod.DELETE, endpoint, **kwargs)
 
-    async def head(self, endpoint: str, **kwargs: Any) -> "aiohttp.ClientResponse":
+    async def head(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform a HEAD request to the given endpoint."""
         return await self.request(HTTPMethod.HEAD, endpoint, **kwargs)
 
-    async def options(self, endpoint: str, **kwargs: Any) -> "aiohttp.ClientResponse":
+    async def options(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform an OPTIONS request to the given endpoint."""
         return await self.request(HTTPMethod.OPTIONS, endpoint, **kwargs)
 
