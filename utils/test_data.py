@@ -1,7 +1,7 @@
 """Randomized test data generation using Faker."""
 
 import string
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from dataclasses import dataclass, field
 from faker import Faker
 
@@ -320,6 +320,7 @@ class DataGenerator:
     def generate_uuid(self) -> str:
         """Generate a UUID string."""
         import uuid
+
         return str(uuid.uuid4())
 
     def generate_hex_color(self) -> str:
@@ -368,10 +369,18 @@ class DataGenerator:
         return {
             "title": self._fake.job(),
             "company": self._fake.company(),
-            "department": self._fake.random_element([
-                "Engineering", "Marketing", "Sales", "HR", "Finance",
-                "Operations", "Customer Support", "Product",
-            ]),
+            "department": self._fake.random_element(
+                [
+                    "Engineering",
+                    "Marketing",
+                    "Sales",
+                    "HR",
+                    "Finance",
+                    "Operations",
+                    "Customer Support",
+                    "Product",
+                ]
+            ),
         }
 
     def generate_file_upload(self) -> Dict[str, Any]:
@@ -385,7 +394,11 @@ class DataGenerator:
 
     def generate_api_key(self, length: int = 32) -> str:
         """Generate a random API key."""
-        return "".join(self._fake.random_choices(string.ascii_letters + string.digits, length=length))
+        return "".join(
+            self._fake.random_choices(
+                string.ascii_letters + string.digits, length=length
+            )
+        )
 
     def generate_password_variants(self) -> Dict[str, str]:
         """Generate various password types for testing."""
@@ -393,7 +406,9 @@ class DataGenerator:
             "simple": self._fake.password(length=8),
             "strong": self._fake.password(length=16, special_chars=True),
             "numeric": "".join(self._fake.random_choices(string.digits, length=12)),
-            "alphanumeric": self._fake.password(length=12, digits=True, upper_case=True, lower_case=True),
+            "alphanumeric": self._fake.password(
+                length=12, digits=True, upper_case=True, lower_case=True
+            ),
             "with_special": f"P@ssw0rd!{self._fake.random_int(100, 999)}",
             "empty": "",
             "single_char": "a",
@@ -419,12 +434,30 @@ class DataGenerator:
     def generate_date_ranges(self) -> Dict[str, Tuple[str, str]]:
         """Generate various date ranges for testing."""
         return {
-            "past_week": (self.date_between("-7d", "today"), self.date_between("-7d", "today")),
-            "past_month": (self.date_between("-30d", "today"), self.date_between("-30d", "today")),
-            "future_week": (self.date_between("today", "+7d"), self.date_between("today", "+7d")),
-            "future_month": (self.date_between("today", "+30d"), self.date_between("today", "+30d")),
-            "wide_range": (self.date_between("-365d", "today"), self.date_between("today", "+365d")),
-            "single_day": (self.date_between("today", "today"), self.date_between("today", "today")),
+            "past_week": (
+                self.date_between("-7d", "today"),
+                self.date_between("-7d", "today"),
+            ),
+            "past_month": (
+                self.date_between("-30d", "today"),
+                self.date_between("-30d", "today"),
+            ),
+            "future_week": (
+                self.date_between("today", "+7d"),
+                self.date_between("today", "+7d"),
+            ),
+            "future_month": (
+                self.date_between("today", "+30d"),
+                self.date_between("today", "+30d"),
+            ),
+            "wide_range": (
+                self.date_between("-365d", "today"),
+                self.date_between("today", "+365d"),
+            ),
+            "single_day": (
+                self.date_between("today", "today"),
+                self.date_between("today", "today"),
+            ),
         }
 
     def generate_numeric_ranges(self) -> Dict[str, Tuple[float, float]]:
@@ -525,7 +558,7 @@ class DataGenerator:
             "country": self.country(),
         }
 
-    def generate_graphql_query(self) -> Dict[str, str]:
+    def generate_graphql_query(self) -> Dict[str, Any]:
         """Generate GraphQL query and variables."""
         return {
             "query": """
@@ -540,7 +573,7 @@ class DataGenerator:
             "variables": {"id": str(self.random_int(1, 100))},
         }
 
-    def generate_graphql_mutation(self) -> Dict[str, str]:
+    def generate_graphql_mutation(self) -> Dict[str, Any]:
         """Generate GraphQL mutation and variables."""
         return {
             "query": """
@@ -552,7 +585,5 @@ class DataGenerator:
                     }
                 }
             """,
-            "variables": {
-                "input": self.generate_form_data()
-            },
+            "variables": {"input": self.generate_form_data()},
         }
