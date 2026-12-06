@@ -1,9 +1,10 @@
 """JSON Schema validation contracts for API responses using Pydantic models."""
 
-from typing import Any, Dict, List, Optional, Sequence, TypeVar, Union, cast
-from pydantic import BaseModel, Field, ConfigDict
-from pydantic.alias_generators import to_camel
+from collections.abc import Sequence
+from typing import Any, TypeVar, cast
 
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -24,7 +25,7 @@ class Product(BaseModel):
     description: str
     category: str = Field(min_length=1)
     image: str = Field(pattern=r"^https?://")
-    rating: Optional[Rating] = None
+    rating: Rating | None = None
 
     model_config = ConfigDict(
         alias_generator=to_camel,
@@ -51,8 +52,8 @@ class Cart(BaseModel):
     id: int
     user_id: int
     date: str
-    products: List[CartProduct]
-    v: Optional[int] = Field(default=None, alias="__v")
+    products: list[CartProduct]
+    v: int | None = Field(default=None, alias="__v")
 
     model_config = ConfigDict(
         alias_generator=to_camel,
@@ -100,7 +101,7 @@ class User(BaseModel):
     name: Name
     address: Address
     phone: str
-    v: Optional[int] = Field(default=None, alias="__v")
+    v: int | None = Field(default=None, alias="__v")
 
     model_config = ConfigDict(
         alias_generator=to_camel,
@@ -123,8 +124,8 @@ class LoginResponse(BaseModel):
     email: str = Field(pattern=r"^[^@]+@[^@]+\.[^@]+$")
     firstname: str = Field(min_length=1)
     lastname: str = Field(min_length=1)
-    gender: Optional[str] = None
-    image: Optional[str] = None
+    gender: str | None = None
+    image: str | None = None
     token: str = Field(min_length=1)
 
     model_config = ConfigDict(
@@ -285,28 +286,28 @@ def validate_login_response_schema(response: dict[str, Any]) -> LoginResponse:
     return LoginResponse.model_validate(response)
 
 
-def validate_products(products: List[dict[str, Any]]) -> List[Product]:
+def validate_products(products: list[dict[str, Any]]) -> list[Product]:
     """Validate a list of product responses against the schema."""
     if not isinstance(products, list):
         raise TypeError(f"Expected list, got {type(products).__name__}")
     return [validate_product_schema(p) for p in products]
 
 
-def validate_carts(carts: List[dict[str, Any]]) -> List[Cart]:
+def validate_carts(carts: list[dict[str, Any]]) -> list[Cart]:
     """Validate a list of cart responses against the schema."""
     if not isinstance(carts, list):
         raise TypeError(f"Expected list, got {type(carts).__name__}")
     return [validate_cart_schema(c) for c in carts]
 
 
-def validate_users(users: List[dict[str, Any]]) -> List[User]:
+def validate_users(users: list[dict[str, Any]]) -> list[User]:
     """Validate a list of user responses against the schema."""
     if not isinstance(users, list):
         raise TypeError(f"Expected list, got {type(users).__name__}")
     return [validate_user_schema(u) for u in users]
 
 
-def validate_items(items: Sequence[dict[str, Any]], model: type[T]) -> List[T]:
+def validate_items(items: Sequence[dict[str, Any]], model: type[T]) -> list[T]:
     """Validate a sequence of items against a Pydantic model.
 
     Generic helper that can validate any list of items against any model.
@@ -322,7 +323,7 @@ def validate_items(items: Sequence[dict[str, Any]], model: type[T]) -> List[T]:
         TypeError: If items is not a sequence.
         ValidationError: If any item fails validation.
     """
-    if not isinstance(items, (list, tuple)):
+    if not isinstance(items, list | tuple):
         raise TypeError(f"Expected list or tuple, got {type(items).__name__}")
     return [model.model_validate(item) for item in items]
 
@@ -366,7 +367,7 @@ def validate_optional_field(
     return isinstance(data[field], expected_type)
 
 
-def get_schema_for_type(entity_type: str) -> Optional[Dict[str, Any]]:
+def get_schema_for_type(entity_type: str) -> dict[str, Any] | None:
     """Return the JSON schema for a given entity type.
 
     Args:
@@ -375,7 +376,7 @@ def get_schema_for_type(entity_type: str) -> Optional[Dict[str, Any]]:
     Returns:
         The JSON schema dict, or None if the type is unknown.
     """
-    schemas: Dict[str, Dict[str, Any]] = {
+    schemas: dict[str, dict[str, Any]] = {
         "product": PRODUCT_SCHEMA,
         "cart": CART_SCHEMA,
         "user": USER_SCHEMA,
@@ -385,7 +386,7 @@ def get_schema_for_type(entity_type: str) -> Optional[Dict[str, Any]]:
     return schemas.get(entity_type)
 
 
-def get_model_for_type(entity_type: str) -> Optional[type[BaseModel]]:
+def get_model_for_type(entity_type: str) -> type[BaseModel] | None:
     """Return the Pydantic model for a given entity type.
 
     Args:
@@ -401,14 +402,14 @@ def get_model_for_type(entity_type: str) -> Optional[type[BaseModel]]:
         "auth_token": AuthToken,
         "login_response": LoginResponse,
     }
-    return cast(Optional[type[BaseModel]], models.get(entity_type))
+    return cast(type[BaseModel] | None, models.get(entity_type))
 
 
 def validate_response(
-    response_data: Union[dict[str, Any], List[dict[str, Any]]],
+    response_data: dict[str, Any] | list[dict[str, Any]],
     entity_type: str,
     is_list: bool = False,
-) -> Union[Any, List[Any]]:
+) -> Any | list[Any]:
     """Validate an API response against a known entity type.
 
     Args:

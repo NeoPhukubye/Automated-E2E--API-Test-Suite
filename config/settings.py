@@ -2,7 +2,8 @@
 
 import os
 import warnings
-from typing import Any, Optional, Literal
+from typing import Any, Literal
+
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -233,7 +234,7 @@ class Settings(BaseSettings):
 
 
 # Module-level settings cache
-_settings: Optional[Settings] = None
+_settings: Settings | None = None
 
 
 def get_settings() -> Settings:
@@ -244,7 +245,7 @@ def get_settings() -> Settings:
     return _settings
 
 
-def get_setting(name: str, default: Optional[str] = None) -> Optional[str]:
+def get_setting(name: str, default: str | None = None) -> str | None:
     """Get a configuration value from environment.
 
     Args:

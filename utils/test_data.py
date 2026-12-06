@@ -1,8 +1,9 @@
 """Randomized test data generation using Faker."""
 
 import string
-from typing import Any, Dict, List, Optional, Tuple
 from dataclasses import dataclass, field
+from typing import Any
+
 from faker import Faker
 
 
@@ -23,7 +24,7 @@ class UserData:
     long: str
     phone: str
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to API payload format."""
         return {
             "email": self.email,
@@ -57,7 +58,7 @@ class ProductData:
     image: str
     category: str
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to API payload format."""
         return {
             "title": self.title,
@@ -74,9 +75,9 @@ class CartData:
 
     user_id: int
     date: str
-    products: List[Dict[str, Any]] = field(default_factory=list)
+    products: list[dict[str, Any]] = field(default_factory=list)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to API payload format."""
         return {
             "userId": self.user_id,
@@ -95,7 +96,7 @@ class DataGenerator:
         "women's clothing",
     ]
 
-    def __init__(self, locale: str = "en_US", seed: Optional[int] = 42):
+    def __init__(self, locale: str = "en_US", seed: int | None = 42):
         self._fake = Faker(locale)
         # Seed for reproducibility in CI
         if seed is not None:
@@ -158,10 +159,10 @@ class DataGenerator:
     ) -> float:
         return float(round(self._fake.random.uniform(min, max), precision))
 
-    def random_choice(self, choices: List[Any]) -> Any:
+    def random_choice(self, choices: list[Any]) -> Any:
         return self._fake.random.choice(choices)
 
-    def random_sample(self, population: List[Any], k: int = 1) -> List[Any]:
+    def random_sample(self, population: list[Any], k: int = 1) -> list[Any]:
         return list(self._fake.random.sample(population, k=k))
 
     def random_bool(self) -> bool:
@@ -215,8 +216,8 @@ class DataGenerator:
     def generate_cart_data(
         self,
         user_id: int = 1,
-        product_ids: Optional[List[int]] = None,
-        quantities: Optional[List[int]] = None,
+        product_ids: list[int] | None = None,
+        quantities: list[int] | None = None,
     ) -> CartData:
         """Generate structured cart test data."""
         if product_ids is None:
@@ -229,42 +230,42 @@ class DataGenerator:
             date=self.date_between(),
             products=[
                 {"productId": pid, "quantity": qty}
-                for pid, qty in zip(product_ids, quantities)
+                for pid, qty in zip(product_ids, quantities, strict=False)
             ],
         )
 
-    def generate_user_payload(self) -> Dict[str, Any]:
+    def generate_user_payload(self) -> dict[str, Any]:
         """Generate a complete user payload matching the API schema."""
         return self.generate_user_data().to_dict()
 
-    def generate_product_payload(self) -> Dict[str, Any]:
+    def generate_product_payload(self) -> dict[str, Any]:
         """Generate a product payload for API tests."""
         return self.generate_product_data().to_dict()
 
     def generate_cart_payload(
         self,
         user_id: int = 1,
-        product_ids: Optional[List[int]] = None,
-        quantities: Optional[List[int]] = None,
-    ) -> Dict[str, Any]:
+        product_ids: list[int] | None = None,
+        quantities: list[int] | None = None,
+    ) -> dict[str, Any]:
         """Generate a cart payload for API tests."""
         return self.generate_cart_data(user_id, product_ids, quantities).to_dict()
 
-    def generate_login_credentials(self) -> Dict[str, str]:
+    def generate_login_credentials(self) -> dict[str, str]:
         """Generate valid login credentials for the FakeStore API."""
         return {
             "username": "mor_2314",
             "password": "83r5^_",
         }
 
-    def generate_invalid_login_credentials(self) -> Dict[str, str]:
+    def generate_invalid_login_credentials(self) -> dict[str, str]:
         """Generate invalid login credentials for negative testing."""
         return {
             "username": self.username(),
             "password": self.password(),
         }
 
-    def generate_boundary_test_data(self) -> Dict[str, Dict[str, Any]]:
+    def generate_boundary_test_data(self) -> dict[str, dict[str, Any]]:
         """Generate boundary value test data for edge case testing."""
         return {
             "min_price_product": {
@@ -306,11 +307,11 @@ class DataGenerator:
 
     def generate_pagination_params(
         self,
-        limit: Optional[int] = None,
-        sort: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        limit: int | None = None,
+        sort: str | None = None,
+    ) -> dict[str, Any]:
         """Generate pagination query parameters."""
-        params: Dict[str, Any] = {}
+        params: dict[str, Any] = {}
         if limit is not None:
             params["limit"] = limit
         if sort is not None:
@@ -335,7 +336,7 @@ class DataGenerator:
         """Generate a random MAC address."""
         return self._fake.mac_address()
 
-    def generate_credit_card(self) -> Dict[str, str]:
+    def generate_credit_card(self) -> dict[str, str]:
         """Generate fake credit card data."""
         return {
             "number": self._fake.credit_card_number(),
@@ -345,7 +346,7 @@ class DataGenerator:
             "holder": self._fake.name(),
         }
 
-    def generate_person_with_ssn(self) -> Dict[str, str]:
+    def generate_person_with_ssn(self) -> dict[str, str]:
         """Generate a person with SSN (US only)."""
         return {
             "name": self._fake.name(),
@@ -354,7 +355,7 @@ class DataGenerator:
             "address": self._fake.address().replace("\n", ", "),
         }
 
-    def generate_company(self) -> Dict[str, str]:
+    def generate_company(self) -> dict[str, str]:
         """Generate company information."""
         return {
             "name": self._fake.company(),
@@ -364,7 +365,7 @@ class DataGenerator:
             "url": self._fake.company_url(),
         }
 
-    def generate_job(self) -> Dict[str, str]:
+    def generate_job(self) -> dict[str, str]:
         """Generate job information."""
         return {
             "title": self._fake.job(),
@@ -383,7 +384,7 @@ class DataGenerator:
             ),
         }
 
-    def generate_file_upload(self) -> Dict[str, Any]:
+    def generate_file_upload(self) -> dict[str, Any]:
         """Generate file upload test data."""
         return {
             "filename": self._fake.file_name(),
@@ -400,7 +401,7 @@ class DataGenerator:
             )
         )
 
-    def generate_password_variants(self) -> Dict[str, str]:
+    def generate_password_variants(self) -> dict[str, str]:
         """Generate various password types for testing."""
         return {
             "simple": self._fake.password(length=8),
@@ -414,7 +415,7 @@ class DataGenerator:
             "single_char": "a",
         }
 
-    def generate_edge_case_strings(self) -> Dict[str, str]:
+    def generate_edge_case_strings(self) -> dict[str, str]:
         """Generate edge case strings for boundary testing."""
         return {
             "empty": "",
@@ -431,7 +432,7 @@ class DataGenerator:
             "mixed": "Normal text with 123 numbers and !@#$ symbols",
         }
 
-    def generate_date_ranges(self) -> Dict[str, Tuple[str, str]]:
+    def generate_date_ranges(self) -> dict[str, tuple[str, str]]:
         """Generate various date ranges for testing."""
         return {
             "past_week": (
@@ -460,7 +461,7 @@ class DataGenerator:
             ),
         }
 
-    def generate_numeric_ranges(self) -> Dict[str, Tuple[float, float]]:
+    def generate_numeric_ranges(self) -> dict[str, tuple[float, float]]:
         """Generate numeric ranges for boundary testing."""
         return {
             "zero_to_one": (0.0, 1.0),
@@ -472,7 +473,7 @@ class DataGenerator:
             "very_small": (1e-10, 1e-5),
         }
 
-    def generate_string_lengths(self) -> Dict[str, str]:
+    def generate_string_lengths(self) -> dict[str, str]:
         """Generate strings of various lengths for boundary testing."""
         return {
             "empty": "",
@@ -483,7 +484,7 @@ class DataGenerator:
             "10000_chars": "a" * 10000,
         }
 
-    def generate_list_sizes(self) -> Dict[str, List[Any]]:
+    def generate_list_sizes(self) -> dict[str, list[Any]]:
         """Generate lists of various sizes for testing."""
         return {
             "empty": [],
@@ -498,7 +499,7 @@ class DataGenerator:
         special = "!@#$%^&*()_+-=[]{}|;:,.<>?/~`"
         return "".join(self._fake.random_choices(special, length=20))
 
-    def generate_case_variations(self, text: str) -> Dict[str, str]:
+    def generate_case_variations(self, text: str) -> dict[str, str]:
         """Generate case variations of text."""
         return {
             "lower": text.lower(),
@@ -508,7 +509,7 @@ class DataGenerator:
             "original": text,
         }
 
-    def generate_url_variations(self) -> Dict[str, str]:
+    def generate_url_variations(self) -> dict[str, str]:
         """Generate URL variations for testing."""
         base = self._fake.url()
         return {
@@ -522,7 +523,7 @@ class DataGenerator:
             "no_protocol": base.replace("https://", ""),
         }
 
-    def generate_json_payload(self, depth: int = 3) -> Dict[str, Any]:
+    def generate_json_payload(self, depth: int = 3) -> dict[str, Any]:
         """Generate a nested JSON payload for testing."""
         if depth <= 0:
             return self.generate_product_payload()
@@ -541,7 +542,7 @@ class DataGenerator:
         params = [f"{self._fake.word()}={self._fake.word()}" for _ in range(num_params)]
         return "&".join(params)
 
-    def generate_form_data(self) -> Dict[str, Any]:
+    def generate_form_data(self) -> dict[str, Any]:
         """Generate form data for POST requests."""
         return {
             "username": self.username(),
@@ -558,7 +559,7 @@ class DataGenerator:
             "country": self.country(),
         }
 
-    def generate_graphql_query(self) -> Dict[str, Any]:
+    def generate_graphql_query(self) -> dict[str, Any]:
         """Generate GraphQL query and variables."""
         return {
             "query": """
@@ -573,7 +574,7 @@ class DataGenerator:
             "variables": {"id": str(self.random_int(1, 100))},
         }
 
-    def generate_graphql_mutation(self) -> Dict[str, Any]:
+    def generate_graphql_mutation(self) -> dict[str, Any]:
         """Generate GraphQL mutation and variables."""
         return {
             "query": """
