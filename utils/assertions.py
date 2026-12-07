@@ -1,8 +1,10 @@
 """Common assertion helpers for tests."""
 
 import re
+from collections.abc import Sequence
+from typing import Any
+
 import allure
-from typing import Any, List, Optional, Union, Sequence
 from jsonschema import ValidationError
 from requests.models import Response
 
@@ -11,7 +13,7 @@ def assert_status_code(
     response: Response,
     expected: int,
     message: str = "",
-    accepted_codes: Optional[List[int]] = None,
+    accepted_codes: list[int] | None = None,
 ) -> None:
     """Assert response status code with detailed failure message."""
     actual = response.status_code
@@ -51,7 +53,7 @@ def assert_schema_valid(
     data: dict[str, Any],
     schema: dict[str, Any],
     entity_name: str = "entity",
-    index: Optional[int] = None,
+    index: int | None = None,
 ) -> None:
     """Validate data against JSON schema with detailed error reporting."""
     from jsonschema import validate
@@ -72,7 +74,7 @@ def assert_schema_valid(
         raise AssertionError(msg) from e
 
 
-def assert_list_not_empty(items: List[Any], message: str = "") -> None:
+def assert_list_not_empty(items: list[Any], message: str = "") -> None:
     """Assert a list is not empty."""
     msg = message or "Expected non-empty list"
     assert isinstance(items, list), f"{msg}: got {type(items).__name__}"
@@ -94,7 +96,7 @@ def assert_list_unique(items: Sequence[Any], message: str = "") -> None:
     assert len(items) == len(set(items)), msg
 
 
-def assert_has_keys(data: dict[str, Any], required_keys: List[str], message: str = ""):
+def assert_has_keys(data: dict[str, Any], required_keys: list[str], message: str = ""):
     """Assert a dictionary has all required keys."""
     missing = [k for k in required_keys if k not in data]
     msg = message or f"Missing required keys: {missing}"
@@ -102,7 +104,7 @@ def assert_has_keys(data: dict[str, Any], required_keys: List[str], message: str
 
 
 def assert_has_no_keys(
-    data: dict[str, Any], forbidden_keys: List[str], message: str = ""
+    data: dict[str, Any], forbidden_keys: list[str], message: str = ""
 ):
     """Assert a dictionary does not contain any forbidden keys."""
     present = [k for k in forbidden_keys if k in data]
@@ -144,8 +146,8 @@ def assert_field_not_empty(data: dict[str, Any], field: str, message: str = ""):
 def assert_field_in_range(
     data: dict[str, Any],
     field: str,
-    min_val: Optional[float] = None,
-    max_val: Optional[float] = None,
+    min_val: float | None = None,
+    max_val: float | None = None,
     message: str = "",
 ):
     """Assert a numeric field is within a range."""
@@ -187,7 +189,7 @@ def assert_content_type(
     assert expected in actual, msg
 
 
-def assert_headers_present(response, headers: List[str], message: str = ""):
+def assert_headers_present(response, headers: list[str], message: str = ""):
     """Assert response has all required headers."""
     missing = [h for h in headers if h not in response.headers]
     msg = message or f"Missing headers: {missing}"
@@ -239,7 +241,7 @@ def assert_list_contains_all(
 
 def assert_list_is_sorted(
     items: Sequence[Any],
-    key: Optional[Any] = None,
+    key: Any | None = None,
     reverse: bool = False,
     message: str = "",
 ):
@@ -256,7 +258,7 @@ def assert_dict_equal(
     actual: dict[str, Any],
     expected: dict[str, Any],
     message: str = "",
-    ignore_keys: Optional[List[str]] = None,
+    ignore_keys: list[str] | None = None,
 ) -> None:
     """Assert two dictionaries are equal, optionally ignoring keys."""
     ignore_keys = ignore_keys or []
@@ -290,9 +292,9 @@ def assert_dict_keys_match(
 
 
 def assert_numeric_range(
-    value: Union[int, float],
-    min_val: Optional[float] = None,
-    max_val: Optional[float] = None,
+    value: int | float,
+    min_val: float | None = None,
+    max_val: float | None = None,
     message: str = "",
 ) -> None:
     """Assert a numeric value is within a range."""
@@ -317,7 +319,7 @@ def assert_string_not_matches(value: str, pattern: str, message: str = ""):
 
 
 def assert_string_length(
-    value: str, min_len: int = 0, max_len: Optional[int] = None, message: str = ""
+    value: str, min_len: int = 0, max_len: int | None = None, message: str = ""
 ) -> None:
     """Assert a string length is within bounds."""
     if min_len:
@@ -371,7 +373,7 @@ def assert_instance_of(obj: Any, expected_type: type, message: str = ""):
 
 
 def assert_greater_than(
-    actual: Union[int, float], expected: Union[int, float], message: str = ""
+    actual: int | float, expected: int | float, message: str = ""
 ):
     """Assert actual is greater than expected."""
     msg = message or f"Expected {actual} > {expected}"
@@ -379,7 +381,7 @@ def assert_greater_than(
 
 
 def assert_less_than(
-    actual: Union[int, float], expected: Union[int, float], message: str = ""
+    actual: int | float, expected: int | float, message: str = ""
 ):
     """Assert actual is less than expected."""
     msg = message or f"Expected {actual} < {expected}"
@@ -387,7 +389,7 @@ def assert_less_than(
 
 
 def assert_greater_equal(
-    actual: Union[int, float], expected: Union[int, float], message: str = ""
+    actual: int | float, expected: int | float, message: str = ""
 ):
     """Assert actual is greater than or equal to expected."""
     msg = message or f"Expected {actual} >= {expected}"
@@ -395,7 +397,7 @@ def assert_greater_equal(
 
 
 def assert_less_equal(
-    actual: Union[int, float], expected: Union[int, float], message: str = ""
+    actual: int | float, expected: int | float, message: str = ""
 ):
     """Assert actual is less than or equal to expected."""
     msg = message or f"Expected {actual} <= {expected}"

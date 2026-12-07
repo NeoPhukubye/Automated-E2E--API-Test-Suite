@@ -5,22 +5,22 @@ with automatic retries, configurable timeouts, SSL verification, session managem
 detailed request/response logging, and rate limiting.
 """
 
-import aiohttp
 import asyncio
 import logging
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Optional, Dict, List, Callable
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Any
 
+import aiohttp
 import requests
 from requests.adapters import HTTPAdapter
 from requests.models import Response
 from urllib3.util.retry import Retry
 
-from config.settings import BASE_URL, API_TIMEOUT, RETRIES, VERIFY_SSL
-
+from config.settings import API_TIMEOUT, BASE_URL, RETRIES, VERIFY_SSL
 
 logger = logging.getLogger(__name__)
 
@@ -44,19 +44,19 @@ class RequestLog:
 
     method: str
     url: str
-    request_headers: Dict[str, str] = field(default_factory=dict)
-    request_body: Optional[Dict[str, Any]] = None
-    response_status: Optional[int] = None
-    response_headers: Dict[str, str] = field(default_factory=dict)
-    response_body: Optional[str] = None
+    request_headers: dict[str, str] = field(default_factory=dict)
+    request_body: dict[str, Any] | None = None
+    response_status: int | None = None
+    response_headers: dict[str, str] = field(default_factory=dict)
+    response_body: str | None = None
     elapsed_ms: float = 0.0
-    error: Optional[str] = None
+    error: str | None = None
 
 
 class APIClientError(Exception):
     """Base exception for API client errors."""
 
-    def __init__(self, message: str, request_log: Optional[RequestLog] = None):
+    def __init__(self, message: str, request_log: RequestLog | None = None):
         super().__init__(message)
         self.request_log = request_log
 
@@ -72,7 +72,7 @@ class APIClientResponseError(APIClientError):
         self,
         message: str,
         response: Response,
-        request_log: Optional[RequestLog] = None,
+        request_log: RequestLog | None = None,
     ):
         super().__init__(message, request_log)
         self.response = response
@@ -81,11 +81,11 @@ class APIClientResponseError(APIClientError):
 class APIClientRateLimitError(APIClientResponseError):
     """Raised when rate limit is exceeded (429)."""
 
-    def __init__(self, response: Response, request_log: Optional[RequestLog] = None):
+    def __init__(self, response: Response, request_log: RequestLog | None = None):
         super().__init__("Rate limit exceeded", response, request_log)
         self.retry_after = self._parse_retry_after(response)
 
-    def _parse_retry_after(self, response: Response) -> Optional[int]:
+    def _parse_retry_after(self, response: Response) -> int | None:
         retry_after = response.headers.get("Retry-After")
         if retry_after and retry_after.isdigit():
             return int(retry_after)
@@ -95,7 +95,7 @@ class APIClientRateLimitError(APIClientResponseError):
 class APIClientAuthError(APIClientResponseError):
     """Raised when authentication fails (401/403)."""
 
-    def __init__(self, response: Response, request_log: Optional[RequestLog] = None):
+    def __init__(self, response: Response, request_log: RequestLog | None = None):
         super().__init__("Authentication failed", response, request_log)
 
 
@@ -114,9 +114,9 @@ class BaseAPIClient(ABC):
         self.timeout = timeout
         self.verify_ssl = verify_ssl
         self.log_requests = log_requests
-        self._last_request_log: Optional[RequestLog] = None
-        self._request_hooks: List[Callable[[RequestLog], None]] = []
-        self._response_hooks: List[Callable[[Response, RequestLog], None]] = []
+        self._last_request_log: RequestLog | None = None
+        self._request_hooks: list[Callable[[RequestLog], None]] = []
+        self._response_hooks: list[Callable[[Response, RequestLog], None]] = []
 
     @abstractmethod
     def _build_url(self, endpoint: str) -> str:
@@ -184,7 +184,7 @@ class BaseAPIClient(ABC):
 
         return response
 
-    def get_last_request_log(self) -> Optional[RequestLog]:
+    def get_last_request_log(self) -> RequestLog | None:
         """Get the last request log for debugging."""
         return self._last_request_log
 
@@ -322,19 +322,19 @@ class APIClient(BaseAPIClient):
         return self.request(HTTPMethod.GET, endpoint, **kwargs)
 
     def post(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a POST request to the given endpoint."""
         return self.request(HTTPMethod.POST, endpoint, json=json, **kwargs)
 
     def put(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a PUT request to the given endpoint."""
         return self.request(HTTPMethod.PUT, endpoint, json=json, **kwargs)
 
     def patch(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a PATCH request to the given endpoint."""
         return self.request(HTTPMethod.PATCH, endpoint, json=json, **kwargs)
@@ -384,9 +384,9 @@ class AsyncAPIClient(BaseAPIClient):
     ):
         super().__init__(base_url, timeout, retries, verify_ssl, log_requests)
         self._max_concurrent = max_concurrent
-        self._session: Optional["aiohttp.ClientSession"] = None
-        self._semaphore: Optional[asyncio.Semaphore] = None
-        self._connector: Optional["aiohttp.TCPConnector"] = None
+        self._session: aiohttp.ClientSession | None = None
+        self._semaphore: asyncio.Semaphore | None = None
+        self._connector: aiohttp.TCPConnector | None = None
 
     async def _get_session(self) -> "aiohttp.ClientSession":
         """Get or create the aiohttp session."""
@@ -490,19 +490,19 @@ class AsyncAPIClient(BaseAPIClient):
         return await self.request(HTTPMethod.GET, endpoint, **kwargs)
 
     async def post(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a POST request to the given endpoint."""
         return await self.request(HTTPMethod.POST, endpoint, json=json, **kwargs)
 
     async def put(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a PUT request to the given endpoint."""
         return await self.request(HTTPMethod.PUT, endpoint, json=json, **kwargs)
 
     async def patch(
-        self, endpoint: str, json: Optional[dict[str, Any]] = None, **kwargs: Any
+        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
     ) -> Response:
         """Perform a PATCH request to the given endpoint."""
         return await self.request(HTTPMethod.PATCH, endpoint, json=json, **kwargs)
