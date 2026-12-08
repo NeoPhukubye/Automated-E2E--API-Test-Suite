@@ -1,11 +1,12 @@
 """Tests for cart operations and edge cases."""
 
-import pytest
 import allure
+import pytest
+
 from utils.assertions import (
-    assert_status_code,
     assert_json_response,
     assert_list_not_empty,
+    assert_status_code,
 )
 from utils.schema_validator import validate_cart_schema
 
@@ -44,8 +45,8 @@ class TestCartsEdgeCases:
         for item in cart["products"]:
             assert "productId" in item
             assert "quantity" in item
-            assert isinstance(item["productId"], (int, float))
-            assert isinstance(item["quantity"], (int, float))
+            assert isinstance(item["productId"], int | float)
+            assert isinstance(item["quantity"], int | float)
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Cart User Isolation")
@@ -69,7 +70,7 @@ class TestCartsEdgeCases:
         response = api.get("/carts/1")
         assert_status_code(response, 200)
         cart = assert_json_response(response)
-        assert isinstance(cart["id"], (int, float))
+        assert isinstance(cart["id"], int | float)
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Create Cart Validation")

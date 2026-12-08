@@ -1,7 +1,8 @@
 """Tests for GET /users endpoints."""
 
-import pytest
 import allure
+import pytest
+
 from utils.schema_validator import validate_user_schema
 
 
@@ -71,7 +72,7 @@ class TestUsersCreate:
         response = api.post("/users", json=new_user_payload)
         assert response.status_code in (200, 201)
         user = response.json()
-        assert isinstance(user["id"], (int, float))
+        assert isinstance(user["id"], int | float)
 
 
 @pytest.mark.api

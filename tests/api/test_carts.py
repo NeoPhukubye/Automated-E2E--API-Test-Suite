@@ -1,9 +1,10 @@
 """Tests for GET /carts endpoints."""
 
-import pytest
 import allure
+import pytest
+
+from utils.assertions import assert_json_response, assert_status_code
 from utils.schema_validator import validate_cart_schema
-from utils.assertions import assert_status_code, assert_json_response
 
 
 @pytest.mark.api

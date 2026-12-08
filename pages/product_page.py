@@ -1,6 +1,7 @@
-from pages.base_page import BasePage
+from typing import Literal
+
 from config.settings import TIMEOUT
-from typing import Optional, Literal
+from pages.base_page import BasePage
 
 
 class ProductPage(BasePage):
@@ -29,7 +30,7 @@ class ProductPage(BasePage):
     def get_product_price(self) -> str:
         return self.get_text(self.PRODUCT_PRICE)
 
-    def get_image_src(self) -> Optional[str]:
+    def get_image_src(self) -> str | None:
         return self.page.locator(self.PRODUCT_IMAGE).first.get_attribute("src")
 
     def add_to_cart(self) -> None:
@@ -43,7 +44,7 @@ class ProductPage(BasePage):
         wait_until: Literal[
             "commit", "domcontentloaded", "load", "networkidle"
         ] = "networkidle",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Return to the products list via the 'Back to products' link."""
         self.click(self.BACK_BUTTON)

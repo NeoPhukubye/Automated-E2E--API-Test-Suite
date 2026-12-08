@@ -1,11 +1,12 @@
 """Integration tests: user creation -> login -> token validation."""
 
-import pytest
 import allure
+import pytest
+
 from utils.assertions import (
-    assert_status_code,
     assert_json_response,
     assert_list_not_empty,
+    assert_status_code,
 )
 
 

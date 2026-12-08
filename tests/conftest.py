@@ -1,25 +1,27 @@
 """Root pytest fixtures shared across API and E2E tests."""
 
-import os
 import json
 import logging
-from typing import Dict, Any, List, Optional, Iterator
-from urllib.parse import urlparse, parse_qs
+import os
+from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, urlparse
 
-import pytest
 import allure
+import pytest
 import requests_mock as requests_mock_module
+
+from config.settings import (
+    BASE_URL,
+    HEADLESS,
+    UI_BASE_URL,
+    VIEWPORT_HEIGHT,
+    VIEWPORT_WIDTH,
+)
 from utils.api_client import APIClient, RequestLog
 from utils.test_data import DataGenerator
-from config.settings import (
-    UI_BASE_URL,
-    HEADLESS,
-    VIEWPORT_WIDTH,
-    VIEWPORT_HEIGHT,
-    BASE_URL,
-)
-
 
 # Configure logging for test debugging
 logging.basicConfig(level=logging.INFO)
@@ -74,7 +76,7 @@ class ResponseStoringAPIClient:
     def session(self):
         return self._client.session
 
-    def get_last_request_log(self) -> Optional[RequestLog]:
+    def get_last_request_log(self) -> RequestLog | None:
         """Get the last request log for debugging."""
         return self._client.get_last_request_log()
 
@@ -165,12 +167,12 @@ def pytest_runtest_makereport(item, call):
 
 def _load_fixture(name: str) -> Any:
     """Load a JSON fixture file from tests/fixtures/."""
-    p = os.path.join(os.path.dirname(__file__), "fixtures", f"{name}.json")
-    with open(p, "r", encoding="utf-8") as fh:
+    p = Path(__file__).parent / "fixtures" / f"{name}.json"
+    with p.open(encoding="utf-8") as fh:
         return json.load(fh)
 
 
-def _get_request_body(request_proxy) -> Dict[str, Any]:
+def _get_request_body(request_proxy) -> dict[str, Any]:
     """Extract JSON body from a requests_mock _RequestObjectProxy."""
     try:
         body = request_proxy.body
@@ -201,7 +203,7 @@ class APIMockBuilder:
         self._products_state = list(self.products)
         self._users_state = list(self.users)
 
-    def _get_query(self, query: Dict[str, List[str]], name: str, default=None) -> Any:
+    def _get_query(self, query: dict[str, list[str]], name: str, default=None) -> Any:
         val = query.get(name, [default])
         return val[0] if val else default
 
@@ -482,25 +484,25 @@ def invalid_credentials() -> dict:
 
 
 @pytest.fixture
-def test_product_ids() -> List[int]:
+def test_product_ids() -> list[int]:
     """Provide a list of valid product IDs for testing."""
     return [1, 2, 3, 4, 5]
 
 
 @pytest.fixture
-def test_user_ids() -> List[int]:
+def test_user_ids() -> list[int]:
     """Provide a list of valid user IDs for testing."""
     return [1, 2, 3]
 
 
 @pytest.fixture
-def test_cart_ids() -> List[int]:
+def test_cart_ids() -> list[int]:
     """Provide a list of valid cart IDs for testing."""
     return [1, 2, 3]
 
 
 @pytest.fixture
-def performance_thresholds() -> Dict[str, float]:
+def performance_thresholds() -> dict[str, float]:
     """Provide performance thresholds for SLA testing."""
     return {
         "api_response_time": 2.0,  # seconds

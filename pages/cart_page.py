@@ -1,6 +1,7 @@
+from typing import Literal
+
+from config.settings import TIMEOUT, UI_BASE_URL
 from pages.base_page import BasePage
-from config.settings import UI_BASE_URL, TIMEOUT
-from typing import Optional, Literal
 
 
 class CartPage(BasePage):
@@ -21,7 +22,7 @@ class CartPage(BasePage):
         wait_until: Literal[
             "load", "domcontentloaded", "networkidle", "commit"
         ] = "domcontentloaded",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         super().navigate(self.URL, wait_until=wait_until, timeout=timeout)
         self.wait_until_ready()

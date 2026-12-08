@@ -1,7 +1,8 @@
 """Tests for error response formats and consistency."""
 
-import pytest
 import allure
+import pytest
+
 from utils.assertions import assert_json_response
 
 

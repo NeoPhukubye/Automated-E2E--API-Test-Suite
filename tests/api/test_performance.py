@@ -1,6 +1,7 @@
-import pytest
-import allure
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+import allure
+import pytest
 
 
 @pytest.mark.api

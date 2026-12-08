@@ -1,14 +1,15 @@
 """Tests for GET /products endpoints."""
 
-import pytest
 import allure
-from utils.schema_validator import validate_product_schema, validate_products
+import pytest
+
 from utils.assertions import (
-    assert_status_code,
+    assert_has_keys,
     assert_json_response,
     assert_list_not_empty,
-    assert_has_keys,
+    assert_status_code,
 )
+from utils.schema_validator import validate_product_schema, validate_products
 
 
 @pytest.mark.api
@@ -118,7 +119,7 @@ class TestProductsCreate:
         response = api.post("/products", json=new_product_payload)
         assert_status_code(response, 201, accepted_codes=[200])
         product = assert_json_response(response)
-        assert isinstance(product["id"], (int, float))
+        assert isinstance(product["id"], int | float)
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Create Product Validation")

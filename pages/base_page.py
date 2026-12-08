@@ -1,15 +1,17 @@
 """Base page object providing shared browser interactions for E2E tests."""
 
 import logging
-from typing import Optional, List, Any, Literal, Dict
+from typing import Any, Literal
+
 from playwright.sync_api import (
     Page,
     expect,
+)
+from playwright.sync_api import (
     TimeoutError as PlaywrightTimeoutError,
 )
 
-from config.settings import TIMEOUT, SLOW_MO
-
+from config.settings import SLOW_MO, TIMEOUT
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +42,7 @@ class BasePage:
         wait_until: Literal[
             "load", "domcontentloaded", "networkidle", "commit"
         ] = "domcontentloaded",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Navigate to the given path and wait for the specified load state.
 
@@ -66,7 +68,7 @@ class BasePage:
     def wait_for_load(
         self,
         state: Literal["domcontentloaded", "load", "networkidle"] = "networkidle",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Wait for the page to reach the specified load state."""
         timeout = timeout or self._default_timeout
@@ -75,7 +77,7 @@ class BasePage:
     def wait_for_url(
         self,
         pattern: str,
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
         wait_until: Literal[
             "commit", "domcontentloaded", "load", "networkidle"
         ] = "networkidle",
@@ -84,7 +86,7 @@ class BasePage:
         timeout = timeout or self._default_timeout
         self.page.wait_for_url(pattern, timeout=timeout, wait_until=wait_until)
 
-    def is_visible(self, selector: str, timeout: Optional[int] = None) -> bool:
+    def is_visible(self, selector: str, timeout: int | None = None) -> bool:
         """Check if an element is visible on the page."""
         try:
             return self.page.locator(selector).is_visible(
@@ -93,7 +95,7 @@ class BasePage:
         except PlaywrightTimeoutError:
             return False
 
-    def is_enabled(self, selector: str, timeout: Optional[int] = None) -> bool:
+    def is_enabled(self, selector: str, timeout: int | None = None) -> bool:
         """Check if an element is enabled."""
         try:
             return self.page.locator(selector).is_enabled(
@@ -102,7 +104,7 @@ class BasePage:
         except PlaywrightTimeoutError:
             return False
 
-    def is_checked(self, selector: str, timeout: Optional[int] = None) -> bool:
+    def is_checked(self, selector: str, timeout: int | None = None) -> bool:
         """Check if a checkbox/radio is checked."""
         try:
             return self.page.locator(selector).is_checked(
@@ -111,7 +113,7 @@ class BasePage:
         except PlaywrightTimeoutError:
             return False
 
-    def get_text(self, selector: str, timeout: Optional[int] = None) -> str:
+    def get_text(self, selector: str, timeout: int | None = None) -> str:
         """Get the text content of an element."""
         try:
             return (
@@ -124,8 +126,8 @@ class BasePage:
             return ""
 
     def get_attribute(
-        self, selector: str, attribute: str, timeout: Optional[int] = None
-    ) -> Optional[str]:
+        self, selector: str, attribute: str, timeout: int | None = None
+    ) -> str | None:
         """Get the value of an attribute on an element."""
         try:
             return self.page.locator(selector).get_attribute(
@@ -134,7 +136,7 @@ class BasePage:
         except PlaywrightTimeoutError:
             return None
 
-    def get_all_text(self, selector: str, timeout: Optional[int] = None) -> List[str]:
+    def get_all_text(self, selector: str, timeout: int | None = None) -> list[str]:
         """Get text content of all elements matching the selector."""
         try:
             locator = self.page.locator(selector)
@@ -144,41 +146,41 @@ class BasePage:
         except PlaywrightTimeoutError:
             return []
 
-    def click(self, selector: str, timeout: Optional[int] = None, force: bool = False):
+    def click(self, selector: str, timeout: int | None = None, force: bool = False):
         """Click an element by selector, waiting for visibility first."""
         timeout = timeout or self._default_timeout
         locator = self.page.locator(selector)
         locator.wait_for(state="visible", timeout=timeout)
         locator.click(timeout=timeout, force=force)
 
-    def fill(self, selector: str, value: str, timeout: Optional[int] = None):
+    def fill(self, selector: str, value: str, timeout: int | None = None):
         """Fill an input field with a value, waiting for visibility first."""
         timeout = timeout or self._default_timeout
         locator = self.page.locator(selector)
         locator.wait_for(state="visible", timeout=timeout)
         locator.fill(value, timeout=timeout)
 
-    def press(self, selector: str, key: str, timeout: Optional[int] = None):
+    def press(self, selector: str, key: str, timeout: int | None = None):
         """Press a keyboard key on an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).press(key, timeout=timeout)
 
-    def hover(self, selector: str, timeout: Optional[int] = None):
+    def hover(self, selector: str, timeout: int | None = None):
         """Hover over an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).hover(timeout=timeout)
 
-    def select_option(self, selector: str, value: str, timeout: Optional[int] = None):
+    def select_option(self, selector: str, value: str, timeout: int | None = None):
         """Select an option from a dropdown."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).select_option(value, timeout=timeout)
 
-    def check(self, selector: str, timeout: Optional[int] = None):
+    def check(self, selector: str, timeout: int | None = None):
         """Check a checkbox."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).check(timeout=timeout)
 
-    def uncheck(self, selector: str, timeout: Optional[int] = None):
+    def uncheck(self, selector: str, timeout: int | None = None):
         """Uncheck a checkbox."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).uncheck(timeout=timeout)
@@ -187,17 +189,17 @@ class BasePage:
         self,
         selector: str,
         state: Literal["attached", "detached", "hidden", "visible"] = "attached",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Wait for an element to reach a specific state."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).wait_for(state=state, timeout=timeout)
 
-    def wait_for_selector_visible(self, selector: str, timeout: Optional[int] = None):
+    def wait_for_selector_visible(self, selector: str, timeout: int | None = None):
         """Wait for an element to become visible."""
         self.wait_for_selector(selector, state="visible", timeout=timeout)
 
-    def wait_for_selector_hidden(self, selector: str, timeout: Optional[int] = None):
+    def wait_for_selector_hidden(self, selector: str, timeout: int | None = None):
         """Wait for an element to become hidden."""
         self.wait_for_selector(selector, state="hidden", timeout=timeout)
 
@@ -205,42 +207,42 @@ class BasePage:
         """Return a Playwright Locator for assertion-style tests."""
         return expect(self.page.locator(selector))
 
-    def expect_visible(self, selector: str, timeout: Optional[int] = None) -> None:
+    def expect_visible(self, selector: str, timeout: int | None = None) -> None:
         """Assert an element is visible."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_be_visible(timeout=timeout)
 
-    def expect_hidden(self, selector: str, timeout: Optional[int] = None) -> None:
+    def expect_hidden(self, selector: str, timeout: int | None = None) -> None:
         """Assert an element is hidden."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_be_hidden(timeout=timeout)
 
-    def expect_enabled(self, selector: str, timeout: Optional[int] = None) -> None:
+    def expect_enabled(self, selector: str, timeout: int | None = None) -> None:
         """Assert an element is enabled."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_be_enabled(timeout=timeout)
 
-    def expect_disabled(self, selector: str, timeout: Optional[int] = None) -> None:
+    def expect_disabled(self, selector: str, timeout: int | None = None) -> None:
         """Assert an element is disabled."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_be_disabled(timeout=timeout)
 
     def expect_text(
-        self, selector: str, expected_text: str, timeout: Optional[int] = None
+        self, selector: str, expected_text: str, timeout: int | None = None
     ) -> None:
         """Assert an element has the expected text."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_have_text(expected_text, timeout=timeout)
 
     def expect_count(
-        self, selector: str, count: int, timeout: Optional[int] = None
+        self, selector: str, count: int, timeout: int | None = None
     ) -> None:
         """Assert the number of elements matching the selector."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_have_count(count, timeout=timeout)
 
     def expect_attribute(
-        self, selector: str, name: str, value: str, timeout: Optional[int] = None
+        self, selector: str, name: str, value: str, timeout: int | None = None
     ) -> None:
         """Assert an element has the expected attribute value."""
         timeout = timeout or self._default_timeout
@@ -248,12 +250,12 @@ class BasePage:
             name, value, timeout=timeout
         )
 
-    def expect_url(self, pattern: str, timeout: Optional[int] = None) -> None:
+    def expect_url(self, pattern: str, timeout: int | None = None) -> None:
         """Assert the current URL matches the pattern."""
         timeout = timeout or self._default_timeout
         expect(self.page).to_have_url(pattern, timeout=timeout)
 
-    def expect_title(self, pattern: str, timeout: Optional[int] = None) -> None:
+    def expect_title(self, pattern: str, timeout: int | None = None) -> None:
         """Assert the page title matches the pattern."""
         timeout = timeout or self._default_timeout
         expect(self.page).to_have_title(pattern, timeout=timeout)
@@ -263,7 +265,7 @@ class BasePage:
         wait_until: Literal[
             "commit", "domcontentloaded", "load", "networkidle"
         ] = "networkidle",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Reload the current page."""
         timeout = timeout or self._default_timeout
@@ -274,7 +276,7 @@ class BasePage:
         wait_until: Literal[
             "commit", "domcontentloaded", "load", "networkidle"
         ] = "networkidle",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Navigate back in browser history."""
         timeout = timeout or self._default_timeout
@@ -285,17 +287,17 @@ class BasePage:
         wait_until: Literal[
             "commit", "domcontentloaded", "load", "networkidle"
         ] = "networkidle",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Navigate forward in browser history."""
         timeout = timeout or self._default_timeout
         self.page.go_forward(wait_until=wait_until, timeout=timeout)
 
-    def screenshot(self, path: Optional[str] = None, full_page: bool = True) -> Any:
+    def screenshot(self, path: str | None = None, full_page: bool = True) -> Any:
         """Take a screenshot of the current page."""
         return self.page.screenshot(path=path, full_page=full_page)
 
-    def get_count(self, selector: str, timeout: Optional[int] = None) -> int:
+    def get_count(self, selector: str, timeout: int | None = None) -> int:
         """Return the count of elements matching the selector."""
         try:
             locator = self.page.locator(selector)
@@ -309,13 +311,13 @@ class BasePage:
         self,
         selector: str,
         state: Literal["attached", "detached", "hidden", "visible"] = "visible",
-        timeout: Optional[int] = None,
+        timeout: int | None = None,
     ) -> None:
         """Wait for an element to reach a specific state."""
         self.wait_for_selector(selector, state=state, timeout=timeout)
 
     def wait_for_elements(
-        self, selector: str, min_count: int = 1, timeout: Optional[int] = None
+        self, selector: str, min_count: int = 1, timeout: int | None = None
     ):
         """Wait for at least min_count elements to be present."""
         timeout = timeout or self._default_timeout
@@ -324,12 +326,12 @@ class BasePage:
             timeout=timeout,
         )
 
-    def scroll_into_view(self, selector: str, timeout: Optional[int] = None):
+    def scroll_into_view(self, selector: str, timeout: int | None = None):
         """Scroll an element into view."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).scroll_into_view_if_needed(timeout=timeout)
 
-    def get_value(self, selector: str, timeout: Optional[int] = None) -> str:
+    def get_value(self, selector: str, timeout: int | None = None) -> str:
         """Get the value of an input element."""
         try:
             return (
@@ -341,23 +343,23 @@ class BasePage:
         except PlaywrightTimeoutError:
             return ""
 
-    def clear(self, selector: str, timeout: Optional[int] = None):
+    def clear(self, selector: str, timeout: int | None = None):
         """Clear an input field."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).clear(timeout=timeout)
 
-    def double_click(self, selector: str, timeout: Optional[int] = None):
+    def double_click(self, selector: str, timeout: int | None = None):
         """Double click an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).dblclick(timeout=timeout)
 
-    def right_click(self, selector: str, timeout: Optional[int] = None):
+    def right_click(self, selector: str, timeout: int | None = None):
         """Right click an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).click(button="right", timeout=timeout)
 
     def drag_and_drop(
-        self, source_selector: str, target_selector: str, timeout: Optional[int] = None
+        self, source_selector: str, target_selector: str, timeout: int | None = None
     ):
         """Drag and drop from source to target."""
         timeout = timeout or self._default_timeout
@@ -365,7 +367,7 @@ class BasePage:
             self.page.locator(target_selector), timeout=timeout
         )
 
-    def wait_for_function(self, function: str, timeout: Optional[int] = None) -> None:
+    def wait_for_function(self, function: str, timeout: int | None = None) -> None:
         """Wait for a JavaScript function to return truthy value."""
         timeout = timeout or self._default_timeout
         self.page.wait_for_function(function, timeout=timeout)
@@ -380,19 +382,19 @@ class BasePage:
 
     # wait_for_response and wait_for_request are not available on Page in current Playwright version
     # They are available on page.context.request or page.context
-    def wait_for_response(self, url_pattern: str, timeout: Optional[int] = None) -> Any:
+    def wait_for_response(self, url_pattern: str, timeout: int | None = None) -> Any:
         """Wait for a network response matching the URL pattern."""
         timeout = timeout or self._default_timeout
         # Use context to wait for response
         return self.page.context.wait_for_event("response", timeout=timeout)
 
-    def wait_for_request(self, url_pattern: str, timeout: Optional[int] = None) -> Any:
+    def wait_for_request(self, url_pattern: str, timeout: int | None = None) -> Any:
         """Wait for a network request matching the URL pattern."""
         timeout = timeout or self._default_timeout
         # Use context to wait for request
         return self.page.context.wait_for_event("request", timeout=timeout)
 
-    def get_cookies(self) -> List[dict[str, Any]]:
+    def get_cookies(self) -> list[dict[str, Any]]:
         """Get all cookies for the current context."""
         cookies = self.page.context.cookies()
         return [
@@ -405,7 +407,7 @@ class BasePage:
             for c in cookies
         ]
 
-    def set_cookie(self, cookie: Dict[str, str]) -> None:
+    def set_cookie(self, cookie: dict[str, str]) -> None:
         """Set a cookie in the current context."""
         self.page.context.add_cookies([cookie])  # type: ignore[list-item]
 
@@ -413,7 +415,7 @@ class BasePage:
         """Clear all cookies in the current context."""
         self.page.context.clear_cookies()
 
-    def get_local_storage(self) -> Dict[str, str]:
+    def get_local_storage(self) -> dict[str, str]:
         """Get all localStorage items."""
         result = self.page.evaluate("() => JSON.parse(JSON.stringify(localStorage))")
         return result if isinstance(result, dict) else {}
@@ -426,7 +428,7 @@ class BasePage:
         """Clear all localStorage items."""
         self.page.evaluate("localStorage.clear()")
 
-    def get_session_storage(self) -> Dict[str, str]:
+    def get_session_storage(self) -> dict[str, str]:
         """Get all sessionStorage items."""
         result = self.page.evaluate("() => JSON.parse(JSON.stringify(sessionStorage))")
         return result if isinstance(result, dict) else {}
@@ -439,7 +441,7 @@ class BasePage:
         """Clear all sessionStorage items."""
         self.page.evaluate("sessionStorage.clear()")
 
-    def wait_for_animation(self, timeout: Optional[int] = None) -> None:
+    def wait_for_animation(self, timeout: int | None = None) -> None:
         """Wait for all CSS animations to complete."""
         timeout = timeout or self._default_timeout
         self.page.wait_for_function(
@@ -450,18 +452,18 @@ class BasePage:
             timeout=timeout,
         )
 
-    def focus(self, selector: str, timeout: Optional[int] = None) -> None:
+    def focus(self, selector: str, timeout: int | None = None) -> None:
         """Focus an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).focus(timeout=timeout)
 
-    def blur(self, selector: str, timeout: Optional[int] = None) -> None:
+    def blur(self, selector: str, timeout: int | None = None) -> None:
         """Blur an element."""
         timeout = timeout or self._default_timeout
         self.page.locator(selector).blur(timeout=timeout)
 
     def type_text(
-        self, selector: str, text: str, delay: int = 0, timeout: Optional[int] = None
+        self, selector: str, text: str, delay: int = 0, timeout: int | None = None
     ) -> None:
         """Type text into an input field with optional delay between keystrokes."""
         timeout = timeout or self._default_timeout
@@ -469,7 +471,7 @@ class BasePage:
         locator.wait_for(state="visible", timeout=timeout)
         locator.type(text, delay=delay, timeout=timeout)
 
-    def press_key(self, key: str, timeout: Optional[int] = None) -> None:
+    def press_key(self, key: str, timeout: int | None = None) -> None:
         """Press a key on the page."""
         timeout = timeout or self._default_timeout
         self.page.keyboard.press(key, delay=0)
@@ -478,12 +480,12 @@ class BasePage:
         """Type text using keyboard."""
         self.page.keyboard.type(text, delay=delay)
 
-    def take_element_screenshot(self, selector: str, path: Optional[str] = None) -> Any:
+    def take_element_screenshot(self, selector: str, path: str | None = None) -> Any:
         """Take a screenshot of a specific element."""
         return self.page.locator(selector).screenshot(path=path)
 
     def wait_for_stable_element(
-        self, selector: str, timeout: Optional[int] = None, stable_time: int = 500
+        self, selector: str, timeout: int | None = None, stable_time: int = 500
     ) -> None:
         """Wait for an element to be stable (not moving/changing) for stable_time ms."""
         timeout = timeout or self._default_timeout
