@@ -16,9 +16,7 @@ class LoginPage(BasePage):
     def navigate(
         self,
         path: str = "",
-        wait_until: Literal[
-            "load", "domcontentloaded", "networkidle", "commit"
-        ] = "domcontentloaded",
+        wait_until: Literal["load", "domcontentloaded", "networkidle", "commit"] = "domcontentloaded",
         timeout: int | None = None,
     ) -> None:
         super().navigate(self.URL, wait_until=wait_until, timeout=timeout)

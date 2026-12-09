@@ -39,9 +39,7 @@ class BasePage:
     def navigate(
         self,
         path: str = "",
-        wait_until: Literal[
-            "load", "domcontentloaded", "networkidle", "commit"
-        ] = "domcontentloaded",
+        wait_until: Literal["load", "domcontentloaded", "networkidle", "commit"] = "domcontentloaded",
         timeout: int | None = None,
     ) -> None:
         """Navigate to the given path and wait for the specified load state.
@@ -52,9 +50,7 @@ class BasePage:
             timeout: Optional timeout in milliseconds
         """
         timeout = timeout or self._default_timeout
-        logger.info(
-            f"Navigating to: {path} (wait_until={wait_until}, timeout={timeout}ms)"
-        )
+        logger.info(f"Navigating to: {path} (wait_until={wait_until}, timeout={timeout}ms)")
         self.page.goto(path, wait_until=wait_until, timeout=timeout)
 
     def get_title(self) -> str:
@@ -78,9 +74,7 @@ class BasePage:
         self,
         pattern: str,
         timeout: int | None = None,
-        wait_until: Literal[
-            "commit", "domcontentloaded", "load", "networkidle"
-        ] = "networkidle",
+        wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
     ) -> None:
         """Wait for the URL to match a glob pattern."""
         timeout = timeout or self._default_timeout
@@ -89,50 +83,35 @@ class BasePage:
     def is_visible(self, selector: str, timeout: int | None = None) -> bool:
         """Check if an element is visible on the page."""
         try:
-            return self.page.locator(selector).is_visible(
-                timeout=timeout or self._default_timeout
-            )
+            return self.page.locator(selector).is_visible(timeout=timeout or self._default_timeout)
         except PlaywrightTimeoutError:
             return False
 
     def is_enabled(self, selector: str, timeout: int | None = None) -> bool:
         """Check if an element is enabled."""
         try:
-            return self.page.locator(selector).is_enabled(
-                timeout=timeout or self._default_timeout
-            )
+            return self.page.locator(selector).is_enabled(timeout=timeout or self._default_timeout)
         except PlaywrightTimeoutError:
             return False
 
     def is_checked(self, selector: str, timeout: int | None = None) -> bool:
         """Check if a checkbox/radio is checked."""
         try:
-            return self.page.locator(selector).is_checked(
-                timeout=timeout or self._default_timeout
-            )
+            return self.page.locator(selector).is_checked(timeout=timeout or self._default_timeout)
         except PlaywrightTimeoutError:
             return False
 
     def get_text(self, selector: str, timeout: int | None = None) -> str:
         """Get the text content of an element."""
         try:
-            return (
-                self.page.locator(selector).text_content(
-                    timeout=timeout or self._default_timeout
-                )
-                or ""
-            )
+            return self.page.locator(selector).text_content(timeout=timeout or self._default_timeout) or ""
         except PlaywrightTimeoutError:
             return ""
 
-    def get_attribute(
-        self, selector: str, attribute: str, timeout: int | None = None
-    ) -> str | None:
+    def get_attribute(self, selector: str, attribute: str, timeout: int | None = None) -> str | None:
         """Get the value of an attribute on an element."""
         try:
-            return self.page.locator(selector).get_attribute(
-                attribute, timeout=timeout or self._default_timeout
-            )
+            return self.page.locator(selector).get_attribute(attribute, timeout=timeout or self._default_timeout)
         except PlaywrightTimeoutError:
             return None
 
@@ -227,28 +206,20 @@ class BasePage:
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_be_disabled(timeout=timeout)
 
-    def expect_text(
-        self, selector: str, expected_text: str, timeout: int | None = None
-    ) -> None:
+    def expect_text(self, selector: str, expected_text: str, timeout: int | None = None) -> None:
         """Assert an element has the expected text."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_have_text(expected_text, timeout=timeout)
 
-    def expect_count(
-        self, selector: str, count: int, timeout: int | None = None
-    ) -> None:
+    def expect_count(self, selector: str, count: int, timeout: int | None = None) -> None:
         """Assert the number of elements matching the selector."""
         timeout = timeout or self._default_timeout
         expect(self.page.locator(selector)).to_have_count(count, timeout=timeout)
 
-    def expect_attribute(
-        self, selector: str, name: str, value: str, timeout: int | None = None
-    ) -> None:
+    def expect_attribute(self, selector: str, name: str, value: str, timeout: int | None = None) -> None:
         """Assert an element has the expected attribute value."""
         timeout = timeout or self._default_timeout
-        expect(self.page.locator(selector)).to_have_attribute(
-            name, value, timeout=timeout
-        )
+        expect(self.page.locator(selector)).to_have_attribute(name, value, timeout=timeout)
 
     def expect_url(self, pattern: str, timeout: int | None = None) -> None:
         """Assert the current URL matches the pattern."""
@@ -262,9 +233,7 @@ class BasePage:
 
     def reload(
         self,
-        wait_until: Literal[
-            "commit", "domcontentloaded", "load", "networkidle"
-        ] = "networkidle",
+        wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
         timeout: int | None = None,
     ) -> None:
         """Reload the current page."""
@@ -273,9 +242,7 @@ class BasePage:
 
     def go_back(
         self,
-        wait_until: Literal[
-            "commit", "domcontentloaded", "load", "networkidle"
-        ] = "networkidle",
+        wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
         timeout: int | None = None,
     ) -> None:
         """Navigate back in browser history."""
@@ -284,9 +251,7 @@ class BasePage:
 
     def go_forward(
         self,
-        wait_until: Literal[
-            "commit", "domcontentloaded", "load", "networkidle"
-        ] = "networkidle",
+        wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
         timeout: int | None = None,
     ) -> None:
         """Navigate forward in browser history."""
@@ -316,9 +281,7 @@ class BasePage:
         """Wait for an element to reach a specific state."""
         self.wait_for_selector(selector, state=state, timeout=timeout)
 
-    def wait_for_elements(
-        self, selector: str, min_count: int = 1, timeout: int | None = None
-    ):
+    def wait_for_elements(self, selector: str, min_count: int = 1, timeout: int | None = None):
         """Wait for at least min_count elements to be present."""
         timeout = timeout or self._default_timeout
         self.page.wait_for_function(
@@ -334,12 +297,7 @@ class BasePage:
     def get_value(self, selector: str, timeout: int | None = None) -> str:
         """Get the value of an input element."""
         try:
-            return (
-                self.page.locator(selector).input_value(
-                    timeout=timeout or self._default_timeout
-                )
-                or ""
-            )
+            return self.page.locator(selector).input_value(timeout=timeout or self._default_timeout) or ""
         except PlaywrightTimeoutError:
             return ""
 
@@ -358,14 +316,10 @@ class BasePage:
         timeout = timeout or self._default_timeout
         self.page.locator(selector).click(button="right", timeout=timeout)
 
-    def drag_and_drop(
-        self, source_selector: str, target_selector: str, timeout: int | None = None
-    ):
+    def drag_and_drop(self, source_selector: str, target_selector: str, timeout: int | None = None):
         """Drag and drop from source to target."""
         timeout = timeout or self._default_timeout
-        self.page.locator(source_selector).drag_to(
-            self.page.locator(target_selector), timeout=timeout
-        )
+        self.page.locator(source_selector).drag_to(self.page.locator(target_selector), timeout=timeout)
 
     def wait_for_function(self, function: str, timeout: int | None = None) -> None:
         """Wait for a JavaScript function to return truthy value."""
@@ -462,9 +416,7 @@ class BasePage:
         timeout = timeout or self._default_timeout
         self.page.locator(selector).blur(timeout=timeout)
 
-    def type_text(
-        self, selector: str, text: str, delay: int = 0, timeout: int | None = None
-    ) -> None:
+    def type_text(self, selector: str, text: str, delay: int = 0, timeout: int | None = None) -> None:
         """Type text into an input field with optional delay between keystrokes."""
         timeout = timeout or self._default_timeout
         locator = self.page.locator(selector)
@@ -484,9 +436,7 @@ class BasePage:
         """Take a screenshot of a specific element."""
         return self.page.locator(selector).screenshot(path=path)
 
-    def wait_for_stable_element(
-        self, selector: str, timeout: int | None = None, stable_time: int = 500
-    ) -> None:
+    def wait_for_stable_element(self, selector: str, timeout: int | None = None, stable_time: int = 500) -> None:
         """Wait for an element to be stable (not moving/changing) for stable_time ms."""
         timeout = timeout or self._default_timeout
         self.page.wait_for_function(

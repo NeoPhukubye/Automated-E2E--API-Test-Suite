@@ -23,9 +23,7 @@ class TestProductDataConsistency:
         response = api.get("/products")
         products = assert_json_response(response)
         for product in products:
-            assert (
-                product["price"] > 0
-            ), f"Product {product['id']} has non-positive price"
+            assert product["price"] > 0, f"Product {product['id']} has non-positive price"
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Data Validation")
@@ -54,9 +52,7 @@ class TestProductDataConsistency:
         response = api.get("/products")
         products = assert_json_response(response)
         for product in products:
-            assert product["image"].startswith(
-                "http"
-            ), f"Product {product['id']} has invalid image URL"
+            assert product["image"].startswith("http"), f"Product {product['id']} has invalid image URL"
 
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("Referential Integrity")
@@ -111,9 +107,7 @@ class TestCartDataConsistency:
         carts = response.json()
         for cart in carts:
             for item in cart["products"]:
-                assert (
-                    item["quantity"] > 0
-                ), f"Cart {cart['id']} has item with non-positive quantity"
+                assert item["quantity"] > 0, f"Cart {cart['id']} has item with non-positive quantity"
 
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("Referential Integrity")
@@ -165,12 +159,8 @@ class TestUserDataConsistency:
         response = api.get("/users")
         users = response.json()
         for user in users:
-            assert user["name"][
-                "firstname"
-            ].strip(), f"User {user['id']} missing firstname"
-            assert user["name"][
-                "lastname"
-            ].strip(), f"User {user['id']} missing lastname"
+            assert user["name"]["firstname"].strip(), f"User {user['id']} missing firstname"
+            assert user["name"]["lastname"].strip(), f"User {user['id']} missing lastname"
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Data Validation")

@@ -349,9 +349,7 @@ def validate_single_item(item: dict[str, Any], model: type[T]) -> T:
     return model.model_validate(item)
 
 
-def validate_optional_field(
-    data: dict[str, Any], field: str, expected_type: type
-) -> bool:
+def validate_optional_field(data: dict[str, Any], field: str, expected_type: type) -> bool:
     """Check if an optional field exists and is of the expected type.
 
     Args:
@@ -431,13 +429,9 @@ def validate_response(
 
     if is_list:
         if not isinstance(response_data, list):
-            raise TypeError(
-                f"Expected list for {entity_type}, got {type(response_data).__name__}"
-            )
+            raise TypeError(f"Expected list for {entity_type}, got {type(response_data).__name__}")
         return validate_items(response_data, model)
     else:
         if not isinstance(response_data, dict):
-            raise TypeError(
-                f"Expected dict for {entity_type}, got {type(response_data).__name__}"
-            )
+            raise TypeError(f"Expected dict for {entity_type}, got {type(response_data).__name__}")
         return model.model_validate(response_data)

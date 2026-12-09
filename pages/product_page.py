@@ -17,9 +17,7 @@ class ProductPage(BasePage):
 
     def wait_until_ready(self, timeout: int = TIMEOUT * 1000) -> None:
         """Wait for the product detail container to render."""
-        self.page.locator(self.PRODUCT_NAME).first.wait_for(
-            state="visible", timeout=timeout
-        )
+        self.page.locator(self.PRODUCT_NAME).first.wait_for(state="visible", timeout=timeout)
 
     def get_product_name(self) -> str:
         return self.get_text(self.PRODUCT_NAME)
@@ -41,9 +39,7 @@ class ProductPage(BasePage):
 
     def go_back(
         self,
-        wait_until: Literal[
-            "commit", "domcontentloaded", "load", "networkidle"
-        ] = "networkidle",
+        wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
         timeout: int | None = None,
     ) -> None:
         """Return to the products list via the 'Back to products' link."""

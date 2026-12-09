@@ -40,9 +40,7 @@ class TestErrorResponses:
     @allure.story("Error Response Headers")
     def test_error_response_has_content_type(self, api):
         """Verify error responses include Content-Type header."""
-        response = api.post(
-            "/auth/login", json={"username": "wrong", "password": "wrong"}
-        )
+        response = api.post("/auth/login", json={"username": "wrong", "password": "wrong"})
         if response.status_code in (400, 401):
             assert "content-type" in response.headers
             assert "application/json" in response.headers["content-type"]
@@ -51,12 +49,8 @@ class TestErrorResponses:
     @allure.story("Error Message Consistency")
     def test_error_message_format_consistent(self, api):
         """Verify error messages follow consistent format."""
-        response1 = api.post(
-            "/auth/login", json={"username": "wrong1", "password": "bad"}
-        )
-        response2 = api.post(
-            "/auth/login", json={"username": "wrong2", "password": "bad"}
-        )
+        response1 = api.post("/auth/login", json={"username": "wrong1", "password": "bad"})
+        response2 = api.post("/auth/login", json={"username": "wrong2", "password": "bad"})
         if response1.status_code in (400, 401) and response2.status_code in (400, 401):
             data1 = assert_json_response(response1)
             data2 = assert_json_response(response2)

@@ -124,9 +124,7 @@ class TestCartsNegative:
     @allure.severity(allure.severity_level.MINOR)
     @allure.story("Boundary Values")
     def test_get_carts_invalid_date_range(self, api):
-        response = api.get(
-            "/carts", params={"startdate": "2025-01-01", "enddate": "2020-01-01"}
-        )
+        response = api.get("/carts", params={"startdate": "2025-01-01", "enddate": "2020-01-01"})
         assert response.status_code in (200, 400)
 
 

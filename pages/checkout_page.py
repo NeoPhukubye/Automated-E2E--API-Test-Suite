@@ -26,9 +26,7 @@ class CheckoutPage(BasePage):
     def navigate(
         self,
         path: str = "",
-        wait_until: Literal[
-            "load", "domcontentloaded", "networkidle", "commit"
-        ] = "domcontentloaded",
+        wait_until: Literal["load", "domcontentloaded", "networkidle", "commit"] = "domcontentloaded",
         timeout: int | None = None,
     ) -> None:
         super().navigate(self.URL, wait_until=wait_until, timeout=timeout)
@@ -36,21 +34,15 @@ class CheckoutPage(BasePage):
 
     def wait_until_ready(self, timeout: int = TIMEOUT * 1000):
         """Wait for the checkout form to render."""
-        self.page.locator(self.FIRST_NAME_INPUT).first.wait_for(
-            state="visible", timeout=timeout
-        )
+        self.page.locator(self.FIRST_NAME_INPUT).first.wait_for(state="visible", timeout=timeout)
 
     def wait_for_complete(self, timeout: int = TIMEOUT * 1000):
         """Wait for the order confirmation page to render."""
-        self.page.locator(self.COMPLETE_HEADER).first.wait_for(
-            state="visible", timeout=timeout
-        )
+        self.page.locator(self.COMPLETE_HEADER).first.wait_for(state="visible", timeout=timeout)
 
     def wait_for_overview(self, timeout: int = TIMEOUT * 1000):
         """Wait for the checkout overview (step two) to render."""
-        self.page.locator(self.FINISH_BUTTON).first.wait_for(
-            state="visible", timeout=timeout
-        )
+        self.page.locator(self.FINISH_BUTTON).first.wait_for(state="visible", timeout=timeout)
 
     def fill_shipping_info(self, first_name: str, last_name: str, postal_code: str):
         self.fill(self.FIRST_NAME_INPUT, first_name)

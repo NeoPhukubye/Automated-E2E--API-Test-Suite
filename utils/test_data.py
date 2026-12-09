@@ -154,9 +154,7 @@ class DataGenerator:
     def random_int(self, min: int = 0, max: int = 100) -> int:
         return self._fake.random_int(min=min, max=max)
 
-    def random_float(
-        self, min: float = 0.0, max: float = 1000.0, precision: int = 2
-    ) -> float:
+    def random_float(self, min: float = 0.0, max: float = 1000.0, precision: int = 2) -> float:
         return float(round(self._fake.random.uniform(min, max), precision))
 
     def random_choice(self, choices: list[Any]) -> Any:
@@ -176,15 +174,11 @@ class DataGenerator:
 
     def date_between(self, start_date: str = "-30d", end_date: str = "today") -> str:
         """Generate a date string between start and end."""
-        return self._fake.date_between(
-            start_date=start_date, end_date=end_date
-        ).isoformat()
+        return self._fake.date_between(start_date=start_date, end_date=end_date).isoformat()
 
     def date_time_between(self, start_date: str = "-30d", end_date: str = "now") -> str:
         """Generate a datetime string between start and end."""
-        return self._fake.date_time_between(
-            start_date=start_date, end_date=end_date
-        ).isoformat()
+        return self._fake.date_time_between(start_date=start_date, end_date=end_date).isoformat()
 
     def generate_user_data(self) -> UserData:
         """Generate structured user test data."""
@@ -228,10 +222,7 @@ class DataGenerator:
         return CartData(
             user_id=user_id,
             date=self.date_between(),
-            products=[
-                {"productId": pid, "quantity": qty}
-                for pid, qty in zip(product_ids, quantities, strict=False)
-            ],
+            products=[{"productId": pid, "quantity": qty} for pid, qty in zip(product_ids, quantities, strict=False)],
         )
 
     def generate_user_payload(self) -> dict[str, Any]:
@@ -395,11 +386,7 @@ class DataGenerator:
 
     def generate_api_key(self, length: int = 32) -> str:
         """Generate a random API key."""
-        return "".join(
-            self._fake.random_choices(
-                string.ascii_letters + string.digits, length=length
-            )
-        )
+        return "".join(self._fake.random_choices(string.ascii_letters + string.digits, length=length))
 
     def generate_password_variants(self) -> dict[str, str]:
         """Generate various password types for testing."""
@@ -407,9 +394,7 @@ class DataGenerator:
             "simple": self._fake.password(length=8),
             "strong": self._fake.password(length=16, special_chars=True),
             "numeric": "".join(self._fake.random_choices(string.digits, length=12)),
-            "alphanumeric": self._fake.password(
-                length=12, digits=True, upper_case=True, lower_case=True
-            ),
+            "alphanumeric": self._fake.password(length=12, digits=True, upper_case=True, lower_case=True),
             "with_special": f"P@ssw0rd!{self._fake.random_int(100, 999)}",
             "empty": "",
             "single_char": "a",

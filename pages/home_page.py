@@ -26,9 +26,7 @@ class HomePage(BasePage):
     def navigate(
         self,
         path: str = "",
-        wait_until: Literal[
-            "load", "domcontentloaded", "networkidle", "commit"
-        ] = "domcontentloaded",
+        wait_until: Literal["load", "domcontentloaded", "networkidle", "commit"] = "domcontentloaded",
         timeout: int | None = None,
     ) -> None:
         super().navigate(self.URL, wait_until=wait_until, timeout=timeout)
@@ -36,9 +34,7 @@ class HomePage(BasePage):
 
     def wait_until_ready(self, timeout: int = TIMEOUT * 1000):
         """Wait for the inventory grid to finish rendering."""
-        self.page.locator(self.INVENTORY_ITEM).first.wait_for(
-            state="visible", timeout=timeout
-        )
+        self.page.locator(self.INVENTORY_ITEM).first.wait_for(state="visible", timeout=timeout)
 
     def get_product_count(self) -> int:
         self.wait_until_ready()
@@ -61,18 +57,14 @@ class HomePage(BasePage):
         self.page.locator(self.REMOVE_BUTTON).nth(index).click()
 
     def get_cart_badge_count(self) -> str:
-        self.page.locator(self.SHOPPING_CART_BADGE).wait_for(
-            state="visible", timeout=TIMEOUT * 1000
-        )
+        self.page.locator(self.SHOPPING_CART_BADGE).wait_for(state="visible", timeout=TIMEOUT * 1000)
         return self.get_text(self.SHOPPING_CART_BADGE)
 
     def is_cart_badge_visible(self) -> bool:
         return self.page.locator(self.SHOPPING_CART_BADGE).is_visible()
 
     def go_to_cart(self):
-        self.page.locator(self.SHOPPING_CART_LINK).wait_for(
-            state="visible", timeout=TIMEOUT * 1000
-        )
+        self.page.locator(self.SHOPPING_CART_LINK).wait_for(state="visible", timeout=TIMEOUT * 1000)
         self.click(self.SHOPPING_CART_LINK)
         self.page.wait_for_url("**/cart.html", timeout=TIMEOUT * 1000)
 

@@ -58,9 +58,7 @@ class TestResponseMetadata:
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_auth_response_time(self, api):
-        response = api.post(
-            "/auth/login", json={"username": "mor_2314", "password": "83r5^_"}
-        )
+        response = api.post("/auth/login", json={"username": "mor_2314", "password": "83r5^_"})
         assert response.elapsed.total_seconds() < self.TIMEOUT_THRESHOLD
 
     @allure.severity(allure.severity_level.NORMAL)

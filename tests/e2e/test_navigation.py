@@ -17,9 +17,7 @@ class TestNavigation:
         is_on_login = page.url.rstrip("/") == UI_BASE_URL
         has_login_form = page.locator("#login-button").is_visible()
         has_error = page.locator("[data-test='error']").is_visible()
-        assert (
-            is_on_login or has_login_form or has_error
-        ), f"Expected login page or error, but got {page.url}"
+        assert is_on_login or has_login_form or has_error, f"Expected login page or error, but got {page.url}"
 
     def test_cart_page_title(self, logged_in_page):
         """Verify cart page displays correct title."""

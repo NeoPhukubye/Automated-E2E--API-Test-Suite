@@ -27,17 +27,13 @@ class TestAuthLogin:
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("Invalid Credentials")
     def test_login_invalid_password(self, api):
-        response = api.post(
-            "/auth/login", json={"username": "mor_2314", "password": "wrongpass"}
-        )
+        response = api.post("/auth/login", json={"username": "mor_2314", "password": "wrongpass"})
         assert response.status_code in (400, 401)
 
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("Invalid Credentials")
     def test_login_invalid_username(self, api):
-        response = api.post(
-            "/auth/login", json={"username": "nonexistent_user", "password": "83r5^_"}
-        )
+        response = api.post("/auth/login", json={"username": "nonexistent_user", "password": "83r5^_"})
         assert response.status_code in (400, 401)
 
     @allure.severity(allure.severity_level.NORMAL)

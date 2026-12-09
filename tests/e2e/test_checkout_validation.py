@@ -52,9 +52,7 @@ class TestCheckoutValidation:
         data = DataGenerator()
         self._go_to_checkout(logged_in_page)
         checkout = CheckoutPage(logged_in_page)
-        checkout.fill_shipping_info(
-            data.first_name(), data.last_name(), data.postal_code()
-        )
+        checkout.fill_shipping_info(data.first_name(), data.last_name(), data.postal_code())
         checkout.continue_checkout()
         checkout.wait_for_overview()
         assert "Checkout: Overview" in checkout.get_page_title()

@@ -194,9 +194,7 @@ class APIMockBuilder:
         self.products = _load_fixture("products")
         self.users = _load_fixture("users")
         self.carts = _load_fixture("carts")
-        self.product1 = (
-            self.products[0] if self.products else _load_fixture("product_1")
-        )
+        self.product1 = self.products[0] if self.products else _load_fixture("product_1")
         self.login = _load_fixture("login")
         self.categories = _load_fixture("categories")
         self._carts_state = list(self.carts)
@@ -233,9 +231,7 @@ class APIMockBuilder:
             from urllib.parse import unquote
 
             category = unquote(path.split("/")[-1])
-            filtered = [
-                p for p in self._products_state if p.get("category") == category
-            ]
+            filtered = [p for p in self._products_state if p.get("category") == category]
             context.status_code = 200
             context.headers["Content-Type"] = "application/json"
             return filtered if filtered else []
@@ -251,9 +247,7 @@ class APIMockBuilder:
                 context.status_code = 404
                 context.headers["Content-Type"] = "application/json"
                 return {"error": "Product not found"}
-            product = next(
-                (p for p in self._products_state if str(p.get("id")) == pid), None
-            )
+            product = next((p for p in self._products_state if str(p.get("id")) == pid), None)
             if product is None:
                 context.status_code = 404
                 context.headers["Content-Type"] = "application/json"
@@ -299,8 +293,7 @@ class APIMockBuilder:
                 result = [
                     c
                     for c in result
-                    if (not startdate or c["date"] >= startdate)
-                    and (not enddate or c["date"] <= enddate)
+                    if (not startdate or c["date"] >= startdate) and (not enddate or c["date"] <= enddate)
                 ]
             if sort == "desc":
                 result = sorted(result, key=lambda c: c["id"], reverse=True)
@@ -513,13 +506,9 @@ def performance_thresholds() -> dict[str, float]:
 
 
 @contextmanager
-def temporary_mock(
-    requests_mock, path: str, method: str, response: Any, status_code: int = 200
-):
+def temporary_mock(requests_mock, path: str, method: str, response: Any, status_code: int = 200):
     """Context manager for temporarily adding a mock response."""
-    matcher = requests_mock.request(
-        method.upper(), path, json=response, status_code=status_code
-    )
+    matcher = requests_mock.request(method.upper(), path, json=response, status_code=status_code)
     try:
         yield matcher
     finally:

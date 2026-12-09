@@ -51,9 +51,7 @@ class TestCartsRead:
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Date Filtering")
     def test_get_carts_in_date_range(self, api):
-        response = api.get(
-            "/carts", params={"startdate": "2020-01-01", "enddate": "2020-12-31"}
-        )
+        response = api.get("/carts", params={"startdate": "2020-01-01", "enddate": "2020-12-31"})
         assert response.status_code == 200
         carts = response.json()
         assert isinstance(carts, list)

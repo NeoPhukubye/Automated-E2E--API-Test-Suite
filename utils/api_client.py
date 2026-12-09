@@ -158,9 +158,7 @@ class BaseAPIClient(ABC):
             return
 
         if log.error:
-            logger.error(
-                "API Request Failed: %s %s - Error: %s", log.method, log.url, log.error
-            )
+            logger.error("API Request Failed: %s %s - Error: %s", log.method, log.url, log.error)
         else:
             logger.info(
                 "API Request: %s %s - Status: %s - Time: %.2fms",
@@ -260,9 +258,7 @@ class APIClient(BaseAPIClient):
         """Execute the HTTP request."""
         return self.session.request(method, url, **kwargs)
 
-    def request(
-        self, method: HTTPMethod | str, endpoint: str, **kwargs: Any
-    ) -> Response:
+    def request(self, method: HTTPMethod | str, endpoint: str, **kwargs: Any) -> Response:
         """Perform an HTTP request to the given endpoint."""
         url = self._build_url(endpoint)
         start_time = time.perf_counter()
@@ -295,47 +291,35 @@ class APIClient(BaseAPIClient):
             log.error = f"Timeout after {self.timeout}s"
             log.elapsed_ms = elapsed_ms
             self._log_request(log)
-            raise APIClientRequestError(
-                f"Request timed out after {self.timeout}s: {url}", request_log=log
-            ) from e
+            raise APIClientRequestError(f"Request timed out after {self.timeout}s: {url}", request_log=log) from e
 
         except requests.exceptions.ConnectionError as e:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
             log.error = f"Connection error: {e}"
             log.elapsed_ms = elapsed_ms
             self._log_request(log)
-            raise APIClientRequestError(
-                f"Connection error for {url}: {e}", request_log=log
-            ) from e
+            raise APIClientRequestError(f"Connection error for {url}: {e}", request_log=log) from e
 
         except requests.exceptions.RequestException as e:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
             log.error = f"Request error: {e}"
             log.elapsed_ms = elapsed_ms
             self._log_request(log)
-            raise APIClientRequestError(
-                f"Request failed for {url}: {e}", request_log=log
-            ) from e
+            raise APIClientRequestError(f"Request failed for {url}: {e}", request_log=log) from e
 
     def get(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform a GET request to the given endpoint."""
         return self.request(HTTPMethod.GET, endpoint, **kwargs)
 
-    def post(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    def post(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a POST request to the given endpoint."""
         return self.request(HTTPMethod.POST, endpoint, json=json, **kwargs)
 
-    def put(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    def put(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a PUT request to the given endpoint."""
         return self.request(HTTPMethod.PUT, endpoint, json=json, **kwargs)
 
-    def patch(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    def patch(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a PATCH request to the given endpoint."""
         return self.request(HTTPMethod.PATCH, endpoint, json=json, **kwargs)
 
@@ -418,18 +402,14 @@ class AsyncAPIClient(BaseAPIClient):
         endpoint = endpoint.lstrip("/")
         return f"{self.base_url}/{endpoint}"
 
-    async def _execute_request(
-        self, method: str, url: str, **kwargs: Any
-    ) -> "aiohttp.ClientResponse":
+    async def _execute_request(self, method: str, url: str, **kwargs: Any) -> "aiohttp.ClientResponse":
         """Execute the HTTP request asynchronously."""
         session = await self._get_session()
         assert self._semaphore is not None
         async with self._semaphore:
             return await session.request(method, url, **kwargs)
 
-    async def request(
-        self, method: HTTPMethod | str, endpoint: str, **kwargs: Any
-    ) -> Response:
+    async def request(self, method: HTTPMethod | str, endpoint: str, **kwargs: Any) -> Response:
         """Perform an HTTP request to the given endpoint asynchronously."""
         url = self._build_url(endpoint)
         start_time = time.perf_counter()
@@ -472,38 +452,28 @@ class AsyncAPIClient(BaseAPIClient):
             log.error = f"Timeout after {self.timeout}s"
             log.elapsed_ms = elapsed_ms
             self._log_request(log)
-            raise APIClientRequestError(
-                f"Request timed out after {self.timeout}s: {url}", request_log=log
-            ) from e
+            raise APIClientRequestError(f"Request timed out after {self.timeout}s: {url}", request_log=log) from e
 
         except Exception as e:
             elapsed_ms = (time.perf_counter() - start_time) * 1000
             log.error = f"Request error: {e}"
             log.elapsed_ms = elapsed_ms
             self._log_request(log)
-            raise APIClientRequestError(
-                f"Request failed for {url}: {e}", request_log=log
-            ) from e
+            raise APIClientRequestError(f"Request failed for {url}: {e}", request_log=log) from e
 
     async def get(self, endpoint: str, **kwargs: Any) -> Response:
         """Perform a GET request to the given endpoint."""
         return await self.request(HTTPMethod.GET, endpoint, **kwargs)
 
-    async def post(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    async def post(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a POST request to the given endpoint."""
         return await self.request(HTTPMethod.POST, endpoint, json=json, **kwargs)
 
-    async def put(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    async def put(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a PUT request to the given endpoint."""
         return await self.request(HTTPMethod.PUT, endpoint, json=json, **kwargs)
 
-    async def patch(
-        self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any
-    ) -> Response:
+    async def patch(self, endpoint: str, json: dict[str, Any] | None = None, **kwargs: Any) -> Response:
         """Perform a PATCH request to the given endpoint."""
         return await self.request(HTTPMethod.PATCH, endpoint, json=json, **kwargs)
 
@@ -543,9 +513,7 @@ class AsyncAPIClient(BaseAPIClient):
         await self.close()
 
 
-def create_client(
-    async_mode: bool = False, **kwargs: Any
-) -> APIClient | AsyncAPIClient:
+def create_client(async_mode: bool = False, **kwargs: Any) -> APIClient | AsyncAPIClient:
     """Factory function to create an API client.
 
     Args:

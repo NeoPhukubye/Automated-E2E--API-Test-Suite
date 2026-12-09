@@ -68,9 +68,7 @@ class TestCartWorkflow:
 
         updated_products = []
         for item in cart["products"]:
-            updated_products.append(
-                {"productId": item["productId"], "quantity": item["quantity"] + 1}
-            )
+            updated_products.append({"productId": item["productId"], "quantity": item["quantity"] + 1})
 
         update_resp = api.put(
             f"/carts/{cart['id']}",

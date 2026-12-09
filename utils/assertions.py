@@ -24,9 +24,7 @@ def assert_status_code(
             body = response.json()
         except Exception:
             body = response.text
-        allure.attach(
-            str(body), name="Response Body", attachment_type=allure.attachment_type.JSON
-        )
+        allure.attach(str(body), name="Response Body", attachment_type=allure.attachment_type.JSON)
         allure.attach(
             str(actual),
             name="Actual Status",
@@ -68,9 +66,7 @@ def assert_schema_valid(
             name=f"{entity_name} Data",
             attachment_type=allure.attachment_type.JSON,
         )
-        allure.attach(
-            str(e), name="Validation Error", attachment_type=allure.attachment_type.TEXT
-        )
+        allure.attach(str(e), name="Validation Error", attachment_type=allure.attachment_type.TEXT)
         raise AssertionError(msg) from e
 
 
@@ -89,10 +85,7 @@ def assert_list_length(items: Sequence[Any], expected: int, message: str = "") -
 
 def assert_list_unique(items: Sequence[Any], message: str = "") -> None:
     """Assert all items in a list are unique."""
-    msg = (
-        message
-        or f"Expected unique items, found duplicates: {[x for x in items if items.count(x) > 1]}"
-    )
+    msg = message or f"Expected unique items, found duplicates: {[x for x in items if items.count(x) > 1]}"
     assert len(items) == len(set(items)), msg
 
 
@@ -103,31 +96,22 @@ def assert_has_keys(data: dict[str, Any], required_keys: list[str], message: str
     assert not missing, msg
 
 
-def assert_has_no_keys(
-    data: dict[str, Any], forbidden_keys: list[str], message: str = ""
-):
+def assert_has_no_keys(data: dict[str, Any], forbidden_keys: list[str], message: str = ""):
     """Assert a dictionary does not contain any forbidden keys."""
     present = [k for k in forbidden_keys if k in data]
     msg = message or f"Forbidden keys present: {present}"
     assert not present, msg
 
 
-def assert_field_type(
-    data: dict[str, Any], field: str, expected_type: type, message: str = ""
-):
+def assert_field_type(data: dict[str, Any], field: str, expected_type: type, message: str = ""):
     """Assert a field exists and is of expected type."""
     assert field in data, f"Field '{field}' not in data"
     actual = data[field]
-    msg = (
-        message
-        or f"Field '{field}' expected {expected_type.__name__}, got {type(actual).__name__}"
-    )
+    msg = message or f"Field '{field}' expected {expected_type.__name__}, got {type(actual).__name__}"
     assert isinstance(actual, expected_type), msg
 
 
-def assert_field_value(
-    data: dict[str, Any], field: str, expected: Any, message: str = ""
-):
+def assert_field_value(data: dict[str, Any], field: str, expected: Any, message: str = ""):
     """Assert a field has a specific value."""
     assert field in data, f"Field '{field}' not in data"
     actual = data[field]
@@ -168,21 +152,14 @@ def assert_response_time(response, max_seconds: float, message: str = ""):
     assert elapsed <= max_seconds, msg
 
 
-def assert_response_time_range(
-    response, min_seconds: float, max_seconds: float, message: str = ""
-):
+def assert_response_time_range(response, min_seconds: float, max_seconds: float, message: str = ""):
     """Assert response time is within a range."""
     elapsed = response.elapsed.total_seconds()
-    msg = (
-        message
-        or f"Response time {elapsed:.3f}s outside range [{min_seconds}, {max_seconds}]"
-    )
+    msg = message or f"Response time {elapsed:.3f}s outside range [{min_seconds}, {max_seconds}]"
     assert min_seconds <= elapsed <= max_seconds, msg
 
 
-def assert_content_type(
-    response, expected: str = "application/json", message: str = ""
-):
+def assert_content_type(response, expected: str = "application/json", message: str = ""):
     """Assert response Content-Type header."""
     actual = response.headers.get("Content-Type", "")
     msg = message or f"Expected Content-Type '{expected}', got '{actual}'"
@@ -227,15 +204,10 @@ def assert_list_not_contains(items: list[Any], unexpected_item: Any, message: st
     assert unexpected_item not in items, msg
 
 
-def assert_list_contains_all(
-    items: list[Any], expected_items: list[Any], message: str = ""
-):
+def assert_list_contains_all(items: list[Any], expected_items: list[Any], message: str = ""):
     """Assert a list contains all expected items."""
     missing = [item for item in expected_items if item not in items]
-    msg = (
-        message
-        or f"Expected list to contain all of {expected_items}, missing: {missing}"
-    )
+    msg = message or f"Expected list to contain all of {expected_items}, missing: {missing}"
     assert not missing, msg
 
 
@@ -247,10 +219,7 @@ def assert_list_is_sorted(
 ):
     """Assert a list is sorted."""
     sorted_items = sorted(items, key=key, reverse=reverse)
-    msg = (
-        message
-        or f"Expected list to be sorted (reverse={reverse}): {items} != {sorted_items}"
-    )
+    msg = message or f"Expected list to be sorted (reverse={reverse}): {items} != {sorted_items}"
     assert items == sorted_items, msg
 
 
@@ -268,9 +237,7 @@ def assert_dict_equal(
     assert filtered_actual == filtered_expected, msg
 
 
-def assert_dict_subset(
-    subset: dict[str, Any], superset: dict[str, Any], message: str = ""
-):
+def assert_dict_subset(subset: dict[str, Any], superset: dict[str, Any], message: str = ""):
     """Assert all key-value pairs in subset exist in superset."""
     missing = {}
     for k, v in subset.items():
@@ -282,9 +249,7 @@ def assert_dict_subset(
     assert not missing, msg
 
 
-def assert_dict_keys_match(
-    data: dict[str, Any], expected_keys: set[str], message: str = ""
-):
+def assert_dict_keys_match(data: dict[str, Any], expected_keys: set[str], message: str = ""):
     """Assert dictionary keys exactly match expected set."""
     actual_keys = set(data.keys())
     msg = message or f"Keys mismatch: expected {expected_keys}, got {actual_keys}"
@@ -318,9 +283,7 @@ def assert_string_not_matches(value: str, pattern: str, message: str = ""):
     assert not re.match(pattern, value), msg
 
 
-def assert_string_length(
-    value: str, min_len: int = 0, max_len: int | None = None, message: str = ""
-) -> None:
+def assert_string_length(value: str, min_len: int = 0, max_len: int | None = None, message: str = "") -> None:
     """Assert a string length is within bounds."""
     if min_len:
         msg = message or f"String length {len(value)} is less than minimum {min_len}"
@@ -372,41 +335,31 @@ def assert_instance_of(obj: Any, expected_type: type, message: str = ""):
     assert isinstance(obj, expected_type), msg
 
 
-def assert_greater_than(
-    actual: int | float, expected: int | float, message: str = ""
-):
+def assert_greater_than(actual: int | float, expected: int | float, message: str = ""):
     """Assert actual is greater than expected."""
     msg = message or f"Expected {actual} > {expected}"
     assert actual > expected, msg
 
 
-def assert_less_than(
-    actual: int | float, expected: int | float, message: str = ""
-):
+def assert_less_than(actual: int | float, expected: int | float, message: str = ""):
     """Assert actual is less than expected."""
     msg = message or f"Expected {actual} < {expected}"
     assert actual < expected, msg
 
 
-def assert_greater_equal(
-    actual: int | float, expected: int | float, message: str = ""
-):
+def assert_greater_equal(actual: int | float, expected: int | float, message: str = ""):
     """Assert actual is greater than or equal to expected."""
     msg = message or f"Expected {actual} >= {expected}"
     assert actual >= expected, msg
 
 
-def assert_less_equal(
-    actual: int | float, expected: int | float, message: str = ""
-):
+def assert_less_equal(actual: int | float, expected: int | float, message: str = ""):
     """Assert actual is less than or equal to expected."""
     msg = message or f"Expected {actual} <= {expected}"
     assert actual <= expected, msg
 
 
-def assert_almost_equal(
-    actual: float, expected: float, places: int = 7, message: str = ""
-):
+def assert_almost_equal(actual: float, expected: float, places: int = 7, message: str = ""):
     """Assert two floats are almost equal within given decimal places."""
     msg = message or f"Expected {actual} ≈ {expected} (places={places})"
     assert round(abs(actual - expected), places) == 0, msg

@@ -73,9 +73,7 @@ class TestResponseTimeSLA:
     @allure.story("Auth Endpoints")
     def test_login_sla(self, api):
         """Login should respond within write SLA."""
-        response = api.post(
-            "/auth/login", json={"username": "mor_2314", "password": "83r5^_"}
-        )
+        response = api.post("/auth/login", json={"username": "mor_2314", "password": "83r5^_"})
         assert response.status_code in (200, 201)
         assert response.elapsed.total_seconds() < self.SLA_WRITE
 
@@ -107,9 +105,7 @@ class TestConcurrentLoad:
         endpoints = ["/products", "/users", "/carts", "/products/1", "/users/1"]
         results = []
         with ThreadPoolExecutor(max_workers=5) as executor:
-            futures = {
-                executor.submit(api.get, endpoint): endpoint for endpoint in endpoints
-            }
+            futures = {executor.submit(api.get, endpoint): endpoint for endpoint in endpoints}
             for future in as_completed(futures):
                 response = future.result()
                 results.append(response.status_code)
@@ -126,9 +122,7 @@ class TestConcurrentLoad:
             times.append(response.elapsed.total_seconds())
         avg_time = sum(times) / len(times)
         max_time = max(times)
-        assert (
-            avg_time < 3.0
-        ), f"Average response time {avg_time:.2f}s exceeds threshold"
+        assert avg_time < 3.0, f"Average response time {avg_time:.2f}s exceeds threshold"
         assert max_time < 10.0, f"Max response time {max_time:.2f}s exceeds threshold"
 
     @allure.severity(allure.severity_level.MINOR)
