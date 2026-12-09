@@ -1,13 +1,15 @@
 """E2E test fixtures for Sauce Demo browser tests."""
 
-import os
-import pytest
+from pathlib import Path
+
 import allure
-from pages.login_page import LoginPage
-from pages.home_page import HomePage
+import pytest
+
 from pages.cart_page import CartPage
-from pages.product_page import ProductPage
 from pages.checkout_page import CheckoutPage
+from pages.home_page import HomePage
+from pages.login_page import LoginPage
+from pages.product_page import ProductPage
 
 STANDARD_USER = "standard_user"
 STANDARD_PASSWORD = "secret_sauce"
@@ -123,13 +125,10 @@ def pytest_runtest_makereport(item, call):
             or item.funcargs.get("logged_in_performance_glitch_user")
         )
         if page:
-            screenshot_dir = "reports/screenshots"
-            os.makedirs(screenshot_dir, exist_ok=True)
-            screenshot_path = os.path.join(
-                screenshot_dir,
-                f"{item.nodeid.replace('::', '_').replace('/', '_')}.png",
-            )
-            page.screenshot(path=screenshot_path)
+            screenshot_dir = Path("reports/screenshots")
+            screenshot_dir.mkdir(parents=True, exist_ok=True)
+            screenshot_path = screenshot_dir / f"{item.nodeid.replace('::', '_').replace('/', '_')}.png"
+            page.screenshot(path=str(screenshot_path))
             allure.attach.file(
                 screenshot_path,
                 name="failure_screenshot",

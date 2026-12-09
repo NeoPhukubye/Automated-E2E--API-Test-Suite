@@ -1,8 +1,9 @@
-import pytest
 import allure
-from pages.home_page import HomePage
+import pytest
+
 from pages.cart_page import CartPage
 from pages.checkout_page import CheckoutPage
+from pages.home_page import HomePage
 
 
 @pytest.mark.e2e

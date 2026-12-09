@@ -1,6 +1,7 @@
 import pytest
-from pages.home_page import HomePage
+
 from pages.cart_page import CartPage
+from pages.home_page import HomePage
 
 
 @pytest.mark.e2e

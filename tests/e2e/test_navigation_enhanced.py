@@ -1,9 +1,10 @@
 """Tests for navigation and menu interactions."""
 
-import pytest
 import allure
-from pages.home_page import HomePage
+import pytest
+
 from pages.cart_page import CartPage
+from pages.home_page import HomePage
 
 
 @pytest.mark.e2e

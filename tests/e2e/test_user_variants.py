@@ -1,9 +1,10 @@
 """Tests for different Sauce Demo user variants."""
 
-import pytest
 import allure
-from pages.login_page import LoginPage
+import pytest
+
 from pages.home_page import HomePage
+from pages.login_page import LoginPage
 
 
 @pytest.mark.e2e

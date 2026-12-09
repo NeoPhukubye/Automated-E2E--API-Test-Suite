@@ -1,7 +1,8 @@
 """Tests for product detail page functionality."""
 
-import pytest
 import allure
+import pytest
+
 from pages.home_page import HomePage
 from pages.product_page import ProductPage
 
