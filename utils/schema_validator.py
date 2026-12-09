@@ -1,6 +1,6 @@
 """JSON Schema validation contracts for API responses using Pydantic models."""
 
-from typing import Any, Dict, List, Optional, Sequence, TypeVar, Union
+from typing import Any, Dict, List, Optional, Sequence, TypeVar, Union, cast
 from pydantic import BaseModel, Field, ConfigDict
 from pydantic.alias_generators import to_camel
 
@@ -401,7 +401,7 @@ def get_model_for_type(entity_type: str) -> Optional[type[BaseModel]]:
         "auth_token": AuthToken,
         "login_response": LoginResponse,
     }
-    return models.get(entity_type)
+    return cast(Optional[type[BaseModel]], models.get(entity_type))
 
 
 def validate_response(
