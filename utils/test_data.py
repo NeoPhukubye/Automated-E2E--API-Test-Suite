@@ -573,3 +573,25 @@ class DataGenerator:
             """,
             "variables": {"input": self.generate_form_data()},
         }
+
+    def generate_email_with_domain(self, domain: str = "example.com") -> str:
+        """Generate an email address with a specific domain."""
+        local_part = self._fake.user_name()
+        return f"{local_part}@{domain}"
+
+    def generate_phone_e164(self, country_code: str = "1") -> str:
+        """Generate a phone number in E.164 format."""
+        number = self._fake.numerify("##########")
+        return f"+{country_code}{number}"
+
+    def generate_iso_timestamp(self) -> str:
+        """Generate current timestamp in ISO 8601 format with timezone."""
+        from datetime import datetime, timezone
+
+        return datetime.now(timezone.utc).isoformat()
+
+    def generate_iso_date(self) -> str:
+        """Generate current date in ISO 8601 format."""
+        from datetime import date
+
+        return date.today().isoformat()
