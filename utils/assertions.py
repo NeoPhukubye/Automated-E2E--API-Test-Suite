@@ -382,3 +382,55 @@ def assert_empty(value: Any, message: str = ""):
     """Assert a value is empty (None, empty string/list/dict)."""
     msg = message or f"Expected empty value, got {value!r}"
     assert value is None or value == "" or value == [] or value == {}, msg
+
+
+def assert_is_uuid(value: str, version: int = 4, message: str = "") -> None:
+    """Assert a string is a valid UUID."""
+    import uuid
+
+    msg = message or f"Expected valid UUID, got {value!r}"
+    try:
+        uuid_obj = uuid.UUID(value, version=version)
+        assert str(uuid_obj) == value, msg
+    except (ValueError, AttributeError):
+        raise AssertionError(msg) from None
+
+
+def assert_is_iso_timestamp(value: str, message: str = "") -> None:
+    """Assert a string is a valid ISO 8601 timestamp."""
+    from datetime import datetime
+
+    msg = message or f"Expected valid ISO timestamp, got {value!r}"
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (ValueError, AttributeError):
+        raise AssertionError(msg) from None
+
+
+def assert_is_iso_date(value: str, message: str = "") -> None:
+    """Assert a string is a valid ISO 8601 date."""
+    from datetime import date
+
+    msg = message or f"Expected valid ISO date, got {value!r}"
+    try:
+        date.fromisoformat(value)
+    except (ValueError, AttributeError):
+        raise AssertionError(msg) from None
+
+
+def assert_is_valid_email(value: str, message: str = "") -> None:
+    """Assert a string is a valid email address."""
+    import re
+
+    msg = message or f"Expected valid email, got {value!r}"
+    email_pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+    assert re.match(email_pattern, value), msg
+
+
+def assert_is_valid_phone(value: str, message: str = "") -> None:
+    """Assert a string is a valid phone number (E.164 format)."""
+    import re
+
+    msg = message or f"Expected valid phone number, got {value!r}"
+    phone_pattern = r"^\+\d{10,15}$"
+    assert re.match(phone_pattern, value), msg
