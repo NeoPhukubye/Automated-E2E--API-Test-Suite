@@ -292,3 +292,39 @@ def validate_settings() -> bool:
     """Validate that required settings are properly configured."""
     _settings_instance.validate_settings()
     return True
+
+
+def get_non_default_settings() -> dict[str, Any]:
+    """Get only settings that differ from their defaults.
+
+    Useful for debugging and logging to see which settings have been customized.
+    """
+    settings = get_settings()
+    defaults = Settings()
+    result = {}
+    for key in settings.model_fields:
+        if getattr(settings, key) != getattr(defaults, key):
+            result[key] = getattr(settings, key)
+    return result
+
+
+def export_settings_for_shell(prefix: str = "TEST") -> str:
+    """Export settings as shell environment variable assignments.
+
+    Args:
+        prefix: Prefix for environment variable names.
+
+    Returns:
+        String with export statements suitable for sourcing in a shell.
+    """
+    settings = get_settings()
+    lines = []
+    for key, value in settings.model_dump().items():
+        env_name = f"{prefix}_{key}"
+        if isinstance(value, bool):
+            lines.append(f'export {env_name}={str(value).lower()}')
+        elif isinstance(value, str):
+            lines.append(f'export {env_name}="{value}"')
+        else:
+            lines.append(f'export {env_name}={value}')
+    return "\n".join(lines)
