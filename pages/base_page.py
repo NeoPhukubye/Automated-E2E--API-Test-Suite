@@ -456,3 +456,36 @@ class BasePage:
             """,
             timeout=timeout,
         )
+
+    def wait_for_network_idle(self, timeout: int | None = None, idle_time: int = 500) -> None:
+        """Wait for network to be idle (no requests for idle_time ms)."""
+        timeout = timeout or self._default_timeout
+        self.page.wait_for_load_state("networkidle", timeout=timeout)
+
+    def get_viewport_size(self) -> dict[str, int]:
+        """Get the current viewport size."""
+        vp = self.page.viewport_size
+        if vp is None:
+            return {"width": 0, "height": 0}
+        return {"width": vp["width"], "height": vp["height"]}
+
+    def set_viewport_size(self, width: int, height: int) -> None:
+        """Set the viewport size."""
+        self.page.set_viewport_size({"width": width, "height": height})
+
+    def get_page_metrics(self) -> dict[str, Any]:
+        """Get page performance metrics."""
+        return self.page.evaluate("""
+            () => {
+                const timing = performance.timing;
+                return {
+                    loadTime: timing.loadEventEnd - timing.navigationStart,
+                    domReadyTime: timing.domComplete - timing.domLoading,
+                    firstPaint: performance.getEntriesByType('paint')[0]?.startTime || 0,
+                    memory: performance.memory ? {
+                        used: performance.memory.usedJSHeapSize,
+                        total: performance.memory.totalJSHeapSize
+                    } : null
+                };
+            }
+        """) or {}
