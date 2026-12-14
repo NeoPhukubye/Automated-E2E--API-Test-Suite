@@ -322,9 +322,9 @@ def export_settings_for_shell(prefix: str = "TEST") -> str:
     for key, value in settings.model_dump().items():
         env_name = f"{prefix}_{key}"
         if isinstance(value, bool):
-            lines.append(f'export {env_name}={str(value).lower()}')
+            lines.append(f"export {env_name}={str(value).lower()}")
         elif isinstance(value, str):
             lines.append(f'export {env_name}="{value}"')
         else:
-            lines.append(f'export {env_name}={value}')
+            lines.append(f"export {env_name}={value}")
     return "\n".join(lines)
