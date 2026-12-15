@@ -475,7 +475,8 @@ class BasePage:
 
     def get_page_metrics(self) -> dict[str, Any]:
         """Get page performance metrics."""
-        return self.page.evaluate("""
+        return (
+            self.page.evaluate("""
             () => {
                 const timing = performance.timing;
                 return {
@@ -488,4 +489,6 @@ class BasePage:
                     } : null
                 };
             }
-        """) or {}
+        """)
+            or {}
+        )
