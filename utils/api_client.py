@@ -231,7 +231,6 @@ class APIClient(BaseAPIClient):
         retry_strategy = Retry(
             total=retries,
             backoff_factor=2,
-            backoff_jitter=0.1,
             status_forcelist=[403, 429, 500, 502, 503, 504],
             allowed_methods=[
                 "GET",
