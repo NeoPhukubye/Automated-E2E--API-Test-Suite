@@ -338,6 +338,28 @@ class APIClient(BaseAPIClient):
         """Return the full URL for an endpoint."""
         return self._build_url(endpoint)
 
+    def health_check(self, endpoint: str = "products", timeout: int | None = None) -> bool:
+        """Check if the API is reachable and healthy.
+
+        Performs a GET request to the given endpoint (default: /products) and
+        returns True when the response status indicates success (< 400).
+
+        Args:
+            endpoint: API endpoint to probe
+            timeout: Optional request timeout in seconds
+
+        Returns:
+            True if the API responds with a healthy status, False otherwise.
+        """
+        try:
+            kwargs: dict[str, Any] = {}
+            if timeout is not None:
+                kwargs["timeout"] = timeout
+            response = self.get(endpoint, **kwargs)
+            return response.status_code < 400
+        except APIClientError:
+            return False
+
     def close(self) -> None:
         """Close the underlying session."""
         self.session.close()
