@@ -70,6 +70,24 @@ class BasePage:
         timeout = timeout or self._default_timeout
         self.page.wait_for_load_state(state, timeout=timeout)
 
+    def wait_for_page_ready(
+        self,
+        state: Literal["domcontentloaded", "load", "networkidle"] = "networkidle",
+        timeout: int | None = None,
+    ) -> None:
+        """Wait until the page is fully ready.
+
+        Waits for the specified load state and polls until the document
+        readyState is 'complete' before returning.
+
+        Args:
+            state: Load state to wait for
+            timeout: Optional timeout in milliseconds
+        """
+        timeout = timeout or self._default_timeout
+        self.page.wait_for_load_state(state, timeout=timeout)
+        self.page.wait_for_function("() => document.readyState === 'complete'", timeout=timeout)
+
     def wait_for_url(
         self,
         pattern: str,
