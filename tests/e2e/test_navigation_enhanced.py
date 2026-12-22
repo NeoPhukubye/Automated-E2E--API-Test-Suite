@@ -27,28 +27,28 @@ class TestNavigationEnhanced:
         home = HomePage(logged_in_page)
         home.click_burger_menu()
         links = home.get_burger_menu_links()
-        assert "inventory" in links
-        assert "cart" in links
-        assert "checkout" in links
-        assert "logout" in links
+        for expected in ("All Items", "About", "Logout", "Reset App State"):
+            assert expected in links
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Navigation")
-    def test_navigation_to_cart_from_menu(self, logged_in_page):
-        """Verify navigation to cart from burger menu."""
+    def test_about_link_points_to_saucelabs(self, logged_in_page):
+        """Verify the About menu entry links to the Sauce Labs site."""
         home = HomePage(logged_in_page)
         home.click_burger_menu()
-        home.click_burger_menu_link("cart")
-        assert "/cart.html" in logged_in_page.url
+        href = home.get_attribute(home.BURGER_MENU_LINK_IDS["about"], "href")
+        assert href and "saucelabs.com" in href
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Navigation")
     def test_navigation_to_inventory_from_menu(self, logged_in_page):
-        """Verify navigation to inventory from burger menu."""
+        """Verify 'All Items' in the burger menu returns from the cart to inventory."""
         home = HomePage(logged_in_page)
         home.add_item_to_cart(0)
+        home.go_to_cart()
         home.click_burger_menu()
-        home.click_burger_menu_link("inventory")
+        home.click_burger_menu_link("All Items")
+        logged_in_page.wait_for_url("**/inventory.html")
         assert "/inventory.html" in logged_in_page.url
 
     @allure.severity(allure.severity_level.NORMAL)
@@ -58,6 +58,7 @@ class TestNavigationEnhanced:
         home = HomePage(logged_in_page)
         home.click_burger_menu()
         home.click_logout()
+        logged_in_page.wait_for_url(lambda url: "/inventory.html" not in url)
         assert "/inventory.html" not in logged_in_page.url
         assert logged_in_page.url.rstrip("/") == "https://www.saucedemo.com"
 
