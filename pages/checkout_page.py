@@ -18,10 +18,10 @@ class CheckoutPage(BasePage):
     SUMMARY_TOTAL = ".summary_total_label"
     COMPLETE_HEADER = ".complete-header"
     PAGE_TITLE = ".title"
-    ITEM_LABELS = "[data-test='item-label']"
+    ITEM_LABELS = ".cart_item [data-test='inventory-item-name']"
     PAYMENT_INFO = ".summary_payment_info"
     SHIPPING_INFO = ".summary_shipping_info"
-    ITEM_COUNT = "[data-test='item-count']"
+    ITEM_COUNT = ".cart_item"
 
     def navigate(
         self,
@@ -75,11 +75,13 @@ class CheckoutPage(BasePage):
         return self.get_text(self.PAGE_TITLE)
 
     def get_item_labels(self) -> str:
+        self.wait_for_overview()
         labels = self.page.locator(self.ITEM_LABELS)
         count = labels.count()
         return "\n".join([labels.nth(i).inner_text() for i in range(count)])
 
     def get_item_count(self) -> int:
+        self.wait_for_overview()
         return self.page.locator(self.ITEM_COUNT).count()
 
     def get_payment_info(self) -> str:
