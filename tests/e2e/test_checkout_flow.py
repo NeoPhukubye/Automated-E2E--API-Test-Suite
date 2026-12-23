@@ -87,8 +87,8 @@ class TestCheckoutFlow:
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Cancel Flow")
-    def test_cancel_from_overview_returns_to_cart(self, logged_in_page):
-        """Verify cancel button on overview returns to cart."""
+    def test_cancel_from_overview_returns_to_inventory(self, logged_in_page):
+        """Verify cancel button on overview (step two) returns to the inventory page."""
         home = HomePage(logged_in_page)
         home.add_item_to_cart(0)
         home.go_to_cart()
@@ -99,9 +99,11 @@ class TestCheckoutFlow:
         checkout = CheckoutPage(logged_in_page)
         checkout.fill_shipping_info("John", "Doe", "12345")
         checkout.continue_checkout()
+        checkout.wait_for_overview()
         checkout.cancel()
+        logged_in_page.wait_for_url("**/inventory.html")
 
-        assert "/cart.html" in logged_in_page.url
+        assert "/inventory.html" in logged_in_page.url
 
     @allure.severity(allure.severity_level.MINOR)
     @allure.story("Multiple Items Checkout")
