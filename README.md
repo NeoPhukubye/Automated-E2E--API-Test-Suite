@@ -183,6 +183,8 @@ pytest --alluredir=allure-results
 pytest --html=reports/report.html --self-contained-html
 ```
 
+After every passing CI run on `main`, the reports are published to [GitHub Pages](https://neophukubye.github.io/Automated-E2E--API-Test-Suite/).
+
 ## Test Markers
 
 | Marker | Description |
