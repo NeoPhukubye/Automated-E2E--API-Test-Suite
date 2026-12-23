@@ -3,22 +3,88 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Automated E2E &amp; API Test Suite reports</title>
+  <title>$verdict | Automated E2E &amp; API Test Suite</title>
+  <meta name="description" content="Test and coverage reports for the FakeStore API and Sauce Demo test suite.">
   <style>
-    :root { color-scheme: light dark; }
-    body { font: 1rem/1.6 system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+    :root {
+      color-scheme: light dark;
+      --bg: #f7f8f7; --panel: #ffffff; --text: #18211d; --muted: #59655f; --line: #d9dfdb;
+      --link: #17603f; --pass: #1f8a57; --fail: #b3362b; --track: #e4e9e6; --hover: #eff4f1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121614; --panel: #1a201d; --text: #e6ece8; --muted: #9daaa3; --line: #2f3833;
+        --link: #7fd3a8; --pass: #46b97f; --fail: #f08a7e; --track: #2b342f; --hover: #212925;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+    main, footer { max-width: 58rem; margin: 0 auto; padding: 0 1.25rem; }
+    main { padding-top: 3rem; }
+    a { color: var(--link); text-underline-offset: 0.2em; }
+    a:focus-visible, summary:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; margin: 0.35rem 0 0.75rem; letter-spacing: -0.02em; }
+    h1.pass { color: var(--pass); }
+    h1.fail { color: var(--fail); }
+    h2 { font-size: 1.25rem; margin: 2.75rem 0 0.25rem; }
+    h3 { font-size: 1rem; margin: 0 0 0.5rem; }
+    p { margin: 0; }
+    .project { font-weight: 600; }
+    .muted { color: var(--muted); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-top: 0.9rem; overflow: hidden; }
+    .num { font-variant-numeric: tabular-nums; }
+    .suite {
+      display: grid; grid-template-columns: 1fr 8rem 5rem auto; gap: 1rem; align-items: center;
+      padding: 0.9rem 1.1rem; color: inherit; text-decoration: none;
+    }
+    .suite + .suite { border-top: 1px solid var(--line); }
+    .suite:hover { background: var(--hover); }
+    .suite strong { display: block; }
+    .open { color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+    .passed { color: var(--pass); font-weight: 600; }
+    .failed { color: var(--fail); font-weight: 600; }
+    .coverage { padding: 1.1rem; }
+    .file { display: grid; grid-template-columns: 13rem 1fr 3.5rem; gap: 1rem; align-items: center; padding: 0.25rem 0; }
+    .file code { font-size: 0.9rem; overflow-wrap: anywhere; }
+    .file .num { text-align: right; }
+    .track { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+    .fill { height: 100%; background: var(--pass); }
+    .areas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 0.9rem; align-items: start; }
+    .areas .panel { margin-top: 0; }
+    details + details { border-top: 1px solid var(--line); }
+    summary { padding: 0.6rem 1rem; cursor: pointer; }
+    summary:hover { background: var(--hover); }
+    summary .num { float: right; color: var(--muted); }
+    details ul { margin: 0; padding: 0.1rem 1rem 0.9rem 2.2rem; color: var(--muted); font-size: 0.925rem; }
+    footer { padding-top: 2.5rem; padding-bottom: 3rem; }
+    @media (max-width: 40rem) {
+      main { padding-top: 2rem; }
+      .suite { grid-template-columns: 1fr auto; gap: 0.25rem 1rem; }
+      .suite > :nth-child(even) { text-align: right; }
+      .file { grid-template-columns: 1fr 3.5rem; gap: 0.25rem 1rem; padding: 0.4rem 0; }
+      .file .track { grid-row: 2; grid-column: 1 / -1; }
+      .areas { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <h1>Automated E2E &amp; API Test Suite</h1>
-  <p>Reports from the latest passing CI run on <code>main</code>.</p>
-  <ul>
-    <li><a href="e2e-report/e2e-report.html">E2E tests</a></li>
-    <li><a href="api-report-3.12/api-report-3.12.html">API tests, Python 3.12</a></li>
-    <li><a href="api-report-3.11/api-report-3.11.html">API tests, Python 3.11</a></li>
-    <li><a href="api-report-3.10/api-report-3.10.html">API tests, Python 3.10</a></li>
-    <li><a href="coverage-report/index.html">Coverage</a></li>
-  </ul>
-  <p><a href="https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite">Source on GitHub</a></p>
+  <main>
+    <p class="project">Automated E2E &amp; API Test Suite</p>
+    <h1 class="$state">$verdict</h1>
+    <p class="muted">$run_info</p>
+
+    <h2>Test reports</h2>
+    <p class="muted">API tests run against mocked responses in CI. E2E tests use the live Sauce Demo site.</p>
+    <div class="panel">$suites</div>
+
+    <h2>Coverage: $coverage_total%</h2>
+    <p class="muted">Lines covered per file, lowest first. <a href="coverage-report/index.html">Open the line-by-line report</a></p>
+    <div class="panel coverage">$coverage_files</div>
+
+    <h2>What is tested</h2>
+    <p class="muted">Select an area to see its tests.</p>
+    <div class="areas">$areas</div>
+  </main>
+  <footer class="muted"><a href="$repo_url">Source on GitHub</a></footer>
 </body>
 </html>

@@ -286,14 +286,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download reports
+      - name: Download reports and results
         uses: actions/download-artifact@v4
         with:
-          pattern: "*-report*"
-          path: site
+          path: artifacts
 
-      - name: Add landing page
-        run: cp .github/pages/index.html site/index.html
+      - name: Build site
+        run: python3 .github/pages/build.py artifacts site
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
