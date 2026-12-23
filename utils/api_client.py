@@ -109,11 +109,14 @@ class BaseAPIClient(ABC):
         retries: int = RETRIES,
         verify_ssl: bool = VERIFY_SSL,
         log_requests: bool = True,
+        raise_on_error: bool = False,
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.verify_ssl = verify_ssl
         self.log_requests = log_requests
+        # Off by default: negative tests need to assert on 401/403/429 responses directly.
+        self.raise_on_error = raise_on_error
         self._last_request_log: RequestLog | None = None
         self._request_hooks: list[Callable[[RequestLog], None]] = []
         self._response_hooks: list[Callable[[Response, RequestLog], None]] = []
@@ -171,10 +174,16 @@ class BaseAPIClient(ABC):
         self._last_request_log = log
 
     def _handle_response(self, response: Response, log: RequestLog) -> Response:
-        """Handle response and raise appropriate errors."""
+        """Run hooks, log, and optionally raise on auth/rate-limit responses.
+
+        Raises APIClientRateLimitError / APIClientAuthError only when the client was
+        created with ``raise_on_error=True``; otherwise the response is returned as-is.
+        """
         self._run_response_hooks(response, log)
         self._log_request(log)
 
+        if not self.raise_on_error:
+            return response
         if response.status_code == 429:
             raise APIClientRateLimitError(response, log)
         if response.status_code in (401, 403):
@@ -215,8 +224,9 @@ class APIClient(BaseAPIClient):
         retries: int = RETRIES,
         verify_ssl: bool = VERIFY_SSL,
         log_requests: bool = True,
+        raise_on_error: bool = False,
     ):
-        super().__init__(base_url, timeout, retries, verify_ssl, log_requests)
+        super().__init__(base_url, timeout, retries, verify_ssl, log_requests, raise_on_error)
 
         self.session = requests.Session()
         self.session.headers.update(
@@ -386,8 +396,9 @@ class AsyncAPIClient(BaseAPIClient):
         verify_ssl: bool = VERIFY_SSL,
         log_requests: bool = True,
         max_concurrent: int = 10,
+        raise_on_error: bool = False,
     ):
-        super().__init__(base_url, timeout, retries, verify_ssl, log_requests)
+        super().__init__(base_url, timeout, retries, verify_ssl, log_requests, raise_on_error)
         self._max_concurrent = max_concurrent
         self._session: aiohttp.ClientSession | None = None
         self._semaphore: asyncio.Semaphore | None = None
