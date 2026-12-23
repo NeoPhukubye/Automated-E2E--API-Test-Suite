@@ -18,10 +18,19 @@ class HomePage(BasePage):
     SORT_DROPDOWN = "[data-test='product-sort-container']"
     BURGER_MENU = "#react-burger-menu-btn"
     BURGER_MENU_CONTAINER = ".bm-menu"
-    BURGER_MENU_LINKS = "#nav-list a"
+    BURGER_MENU_LINKS = ".bm-item-list a.bm-item"
+    # Menu entries are <a> tags without href, so they have no "link" role; target by id.
+    BURGER_MENU_LINK_IDS = {
+        "all items": "#inventory_sidebar_link",
+        "inventory": "#inventory_sidebar_link",
+        "about": "#about_sidebar_link",
+        "logout": "#logout_sidebar_link",
+        "reset app state": "#reset_sidebar_link",
+        "reset": "#reset_sidebar_link",
+    }
     PAGE_TITLE = ".title"
-    FOOTER = "#footer"
-    SOCIAL_LINKS = ".footer a"
+    FOOTER = "footer[data-test='footer']"
+    SOCIAL_LINKS = "footer[data-test='footer'] a"
 
     def navigate(
         self,
@@ -77,6 +86,8 @@ class HomePage(BasePage):
         self.wait_until_ready()
         self.page.locator(self.INVENTORY_ITEM_NAME).nth(index).click()
         self.page.wait_for_url("**/inventory-item.html*", timeout=TIMEOUT * 1000)
+        # The URL changes before the SPA swaps the DOM; wait for the detail view itself.
+        self.page.locator(".inventory_details_container").wait_for(state="visible", timeout=TIMEOUT * 1000)
 
     def get_page_title(self) -> str:
         self.wait_until_ready()
@@ -84,15 +95,21 @@ class HomePage(BasePage):
 
     def click_burger_menu(self):
         self.click(self.BURGER_MENU)
+        self.page.locator(self.BURGER_MENU_CONTAINER).wait_for(state="visible", timeout=TIMEOUT * 1000)
 
     def is_burger_menu_visible(self) -> bool:
         return self.page.locator(self.BURGER_MENU_CONTAINER).is_visible()
 
     def get_burger_menu_links(self) -> list[str]:
-        return self.page.locator(self.BURGER_MENU_LINKS).all_text_contents()
+        """Return the visible text of each burger menu entry (e.g. 'All Items', 'Logout')."""
+        return [t.strip() for t in self.page.locator(self.BURGER_MENU_LINKS).all_text_contents()]
 
     def click_burger_menu_link(self, link_text: str):
-        self.page.get_by_role("link", name=link_text).click()
+        """Click a burger menu entry by its label (case-insensitive), e.g. 'All Items'."""
+        key = link_text.strip().lower()
+        if key not in self.BURGER_MENU_LINK_IDS:
+            raise ValueError(f"Unknown burger menu link {link_text!r}; known: {sorted(self.BURGER_MENU_LINK_IDS)}")
+        self.click(self.BURGER_MENU_LINK_IDS[key])
 
     def click_logout(self):
         self.click_burger_menu_link("Logout")
