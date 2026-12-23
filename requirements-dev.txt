@@ -4,10 +4,13 @@
 # Linting & type checking
 ruff==0.7.0
 mypy==1.11.2
-types-requests==2.32.3.20240614
+types-requests==2.33.0.20261030
+
+# Pre-commit hook runner
+pre-commit==4.6.2
 
 # Security audit
-pip-audit==2.7.0
+pip-audit==2.10.1
 
 # Documentation (optional)
 # sphinx==7.4.0
