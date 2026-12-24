@@ -32,7 +32,8 @@ def render(reports: list[Path]) -> str:
     for module, projects in sorted(modules.items()):
         checks = list(dict.fromkeys(check for results in projects.values() for check in results))
         failing = sum("failed" in results.values() for results in projects.values())
-        lines += [f"### {module.capitalize()}: {len(projects) - failing} of {len(projects)} projects healthy", ""]
+        title = module.replace("_", " ").capitalize()
+        lines += [f"### {title}: {len(projects) - failing} of {len(projects)} projects healthy", ""]
         lines += [f"| Project | {' | '.join(checks)} |", "|---" * (len(checks) + 1) + "|"]
         for project, results in sorted(projects.items(), key=lambda p: p[0].lower()):
             lines.append(f"| {project} | {' | '.join(ICONS.get(results.get(c, ''), '') for c in checks)} |")
