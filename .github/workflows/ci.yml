@@ -172,7 +172,7 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          pytest --cov=utils --cov=pages --cov=config \
+          pytest --cov=utils --cov=pages --cov=config --cov=portfolio \
             --cov-report=term-missing \
             --cov-report=html:reports/coverage-html \
             --cov-report=xml:reports/coverage.xml
