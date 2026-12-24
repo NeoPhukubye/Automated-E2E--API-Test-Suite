@@ -100,17 +100,20 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 
 ## Portfolio Testing
 
-Besides the two demo targets, the suite tests my own GitHub projects. [`portfolio/targets.yaml`](portfolio/targets.yaml) lists them in two groups:
+Besides the two demo targets, the suite tests my own GitHub projects. [`portfolio/targets.yaml`](portfolio/targets.yaml) lists them in three groups:
 
 - **Sites** are deployed to GitHub Pages. Each one is opened in Chromium and checked for blank pages, uncaught JavaScript errors, broken assets, calls to `localhost`, serious accessibility violations (axe-core) and mobile overflow.
 - **Services** are backends. Each one is cloned, installed into its own virtualenv and booted with a clean environment. The tests then read its OpenAPI document and check that no `GET` crashes, successful responses match their documented schemas, malformed JSON is rejected, and CORS does not trust every origin with credentials.
+- **Suites** are the projects' own pytest suites, run from a fresh clone.
+
+A project can be in more than one group. Forks and private repositories are not tested.
 
 ```bash
 make test-portfolio                                        # everything, then a results table
-pytest tests/portfolio/test_services.py -k "[Mukuru]"      # one project
+pytest tests/portfolio -k "[Mukuru]"                        # one project's backend and own tests
 ```
 
-This needs [uv](https://docs.astral.sh/uv/), plus Docker for services that need a database. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday and writes the results table to the run summary.
+This needs [uv](https://docs.astral.sh/uv/), plus Docker for projects that need a database and Node.js for those written in it. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday and writes the results table to the run summary.
 
 To add a project, add it to `targets.yaml`. A test fails if a public repository is missing from that file, so new projects cannot go untested by accident.
 
