@@ -30,3 +30,7 @@ jsonschema==4.23.0
 
 # Test data generation
 faker==40.43.0
+
+# Portfolio testing
+PyYAML==6.0.3
+axe-playwright-python==0.1.7
