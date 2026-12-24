@@ -273,6 +273,7 @@ jobs:
     needs: [ci-summary]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -290,6 +291,20 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
+
+      # The Portfolio workflow runs separately; without results the site leaves that section out.
+      - name: Download latest portfolio results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow portfolio.yml --branch main --status completed --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" --pattern 'portfolio-*' --dir artifacts \
+              || echo "::warning::Portfolio results of run $run are not available"
+          else
+            echo "::notice::The Portfolio workflow has not run yet"
+          fi
 
       - name: Build site
         run: python3 .github/pages/build.py artifacts site
