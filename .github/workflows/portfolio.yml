@@ -99,3 +99,17 @@ jobs:
           path: reports
           merge-multiple: true
       - run: python3 -m portfolio.summary reports/*.xml >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: Update the report site
+    needs: summary
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # CI deploys the site and reads this run's results, so it must start after this run ends.
+      - run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
