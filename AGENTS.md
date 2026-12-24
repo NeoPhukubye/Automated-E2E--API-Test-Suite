@@ -27,7 +27,7 @@ Comprehensive end-to-end and API automated test framework targeting the FakeStor
 │   ├── product_page.py      # Product detail page
 │   ├── cart_page.py         # Shopping cart page
 │   └── checkout_page.py     # Checkout flow pages
-├── portfolio/               # Registry, runner and contract checks for the owner's GitHub projects
+├── portfolio/               # Registry, runner, contract and own-suite checks for the owner's GitHub projects
 ├── tests/
 │   ├── portfolio/           # Live-site and backend tests (opt-in: `make test-portfolio`)
 │   ├── unit/                # Offline tests of portfolio/
