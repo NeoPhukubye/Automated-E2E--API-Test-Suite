@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      services: ${{ steps.registry.outputs.services }}
+      projects: ${{ steps.registry.outputs.projects }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,7 @@ jobs:
       - run: pip install -r requirements.txt
       - id: registry
         run: |
-          python -c "import json; from portfolio.registry import load_registry; print('services=' + json.dumps([s.repo for s in load_registry().services]))" >> "$GITHUB_OUTPUT"
+          python -c "import json; from portfolio.registry import load_registry; print('projects=' + json.dumps(load_registry().projects))" >> "$GITHUB_OUTPUT"
 
   sites:
     name: Sites
@@ -56,15 +56,15 @@ jobs:
           path: reports/portfolio-sites.xml
           retention-days: 30
 
-  services:
-    name: Service (${{ matrix.service }})
+  projects:
+    name: Project (${{ matrix.project }})
     needs: targets
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        service: ${{ fromJSON(needs.targets.outputs.services) }}
+        project: ${{ fromJSON(needs.targets.outputs.projects) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -74,20 +74,20 @@ jobs:
       - run: pip install -r requirements.txt uv
       - name: Boot and test
         env:
-          SERVICE: ${{ matrix.service }}
+          PROJECT: ${{ matrix.project }}
         run: |
-          pytest tests/portfolio/test_services.py -k "[$SERVICE]" --reruns 0 \
-            --junitxml="reports/portfolio-$SERVICE.xml"
+          pytest tests/portfolio/test_services.py tests/portfolio/test_own_suites.py -k "[$PROJECT]" --reruns 0 \
+            --junitxml="reports/portfolio-$PROJECT.xml"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: portfolio-${{ matrix.service }}
+          name: portfolio-${{ matrix.project }}
           path: reports/portfolio-*.xml
           retention-days: 30
 
   summary:
     name: Summary
-    needs: [sites, services]
+    needs: [sites, projects]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
