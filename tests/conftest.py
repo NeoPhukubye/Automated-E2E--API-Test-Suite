@@ -437,7 +437,7 @@ class APIMockBuilder:
 
 
 @pytest.fixture(autouse=True)
-def mock_external_api(requests_mock):
+def mock_external_api(request):
     """Mock external API calls in CI by default or when MOCK_API is enabled."""
     should_mock = (
         os.getenv("GITHUB_ACTIONS", "").lower() == "true"
@@ -446,7 +446,8 @@ def mock_external_api(requests_mock):
     )
     if should_mock:
         builder = APIMockBuilder(BASE_URL)
-        builder.register_mocks(requests_mock)
+        # Requesting requests_mock unconditionally would block every real call when mocking is off.
+        builder.register_mocks(request.getfixturevalue("requests_mock"))
         yield builder
     else:
         yield None
