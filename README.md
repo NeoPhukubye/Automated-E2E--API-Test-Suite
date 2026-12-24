@@ -42,7 +42,15 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 │   ├── product_page.py
 │   ├── cart_page.py
 │   └── checkout_page.py
+├── portfolio/               # Tests for my own GitHub projects
+│   ├── targets.yaml         # Which projects to test, and how to start them
+│   ├── registry.py          # Typed, validated access to targets.yaml
+│   ├── runner.py            # Clones, installs and boots a backend in isolation
+│   ├── contract.py          # OpenAPI-driven requests and schema checks
+│   └── summary.py           # JUnit results to Markdown table
 ├── tests/
+│   ├── portfolio/           # Live-site and backend tests (opt-in)
+│   ├── unit/                # Offline tests of the portfolio code
 │   ├── conftest.py          # Root fixtures (API client, mocking, Allure hooks)
 │   ├── api/                 # API test suite
 │   │   ├── __init__.py
@@ -89,6 +97,22 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 ├── .env.example             # Environment variable template
 └── LICENSE                  # MIT License
 ```
+
+## Portfolio Testing
+
+Besides the two demo targets, the suite tests my own GitHub projects. [`portfolio/targets.yaml`](portfolio/targets.yaml) lists them in two groups:
+
+- **Sites** are deployed to GitHub Pages. Each one is opened in Chromium and checked for blank pages, uncaught JavaScript errors, broken assets, calls to `localhost`, serious accessibility violations (axe-core) and mobile overflow.
+- **Services** are backends. Each one is cloned, installed into its own virtualenv and booted with a clean environment. The tests then read its OpenAPI document and check that no `GET` crashes, successful responses match their documented schemas, malformed JSON is rejected, and CORS does not trust every origin with credentials.
+
+```bash
+make test-portfolio                                        # everything, then a results table
+pytest tests/portfolio/test_services.py -k "[Mukuru]"      # one project
+```
+
+This needs [uv](https://docs.astral.sh/uv/), plus Docker for services that need a database. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday and writes the results table to the run summary.
+
+To add a project, add it to `targets.yaml`. A test fails if a public repository is missing from that file, so new projects cannot go untested by accident.
 
 ## Setup
 
