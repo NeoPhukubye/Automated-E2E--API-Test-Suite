@@ -1,0 +1,93 @@
+# Every public, non-fork repository must appear below: as a site, a service, or
+# excluded with a reason. test_registry_covers_every_public_repo enforces this.
+owner: NeoPhukubye
+
+# Deployed to GitHub Pages and tested in a real browser.
+sites:
+  - Argus
+  - AuditFlow
+  - Automated-E2E--API-Test-Suite
+  - Casino
+  - DirectorGPT
+  - Elevate
+  - FinPilot-AI
+  - forgemind-ai
+  - Forgemind-OS
+  - ForgePipeline-AI
+  - god-s-grace-bakery
+  - Kasi_Compass
+  - MaliMind-AI
+  - Momo-SmartMoney-AI
+  - Mukuru
+  - NeoPhukubye
+  - paas-command-center
+  - PulsePM-AI
+  - Support_Agent
+  - TruthLens-AI
+  - vibecoach-ai-mentor
+
+# Cloned, installed and booted from source, then tested over HTTP.
+services:
+  - repo: Argus
+    app: web.backend.main:app
+    cwd: .
+    install: [-r, requirements.txt]
+    health: /api/health
+  - repo: Barber_shop
+    app: app:app
+    server: gunicorn
+    health: /api/health
+    openapi: false
+    endpoints: [/api/health, /api/brand, /api/services, /api/barbers]
+  - repo: DirectorGPT
+    app: api.main:app
+    cwd: .
+    install: [.]
+    health: /api/health
+  - repo: FinPilot-AI
+  - repo: FlowStateAssist
+    cwd: .
+    env: {PYTHONPATH: backend}
+    health: /
+  - repo: forgemind-ai
+    python: "3.12"
+    env: {GEMINI_API_KEY: placeholder}
+  - repo: Forgemind-OS
+    install: [./backend]
+  - repo: ForgePipeline-AI
+    python: "3.12"
+    health: /api/health
+  - repo: Kasi_Compass
+    app: app.story_engine.api:app
+  - repo: MaliMind-AI
+    container:
+      image: postgres:16-alpine
+      port: 5432
+      env: {POSTGRES_PASSWORD: test}
+      # Probe over TCP: while initialising, Postgres accepts only socket connections.
+      ready: [pg_isready, -q, -h, 127.0.0.1]
+      provides: {DATABASE_URL: "postgresql://postgres:test@{address}/postgres"}
+  - repo: Momo-SmartMoney-AI
+  - repo: Mukuru
+  - repo: paas-command-center
+    app: app.main:app
+    cwd: .
+    install: [-r, requirements.txt]
+  - repo: PulsePM-AI
+  - repo: Support_Agent
+    app: main:app
+    install: [--torch-backend, cpu, -r, backend/requirements.txt]
+    env: {AWS_ACCESS_KEY_ID: local, AWS_SECRET_ACCESS_KEY: local, AWS_REGION: us-east-1}
+    container:
+      image: amazon/dynamodb-local:2.5.2
+      port: 8000
+      ready: [curl, -s, -o, /dev/null, "http://localhost:8000"]
+      provides: {DYNAMODB_ENDPOINT: "http://{address}"}
+    python: "3.10"
+  - repo: TruthLens-AI
+    health: /api/health
+
+excluded:
+  C-and-.Net: Coursework exercises with no deployable application
+  micro1-eval-hackathon: Evaluation harness without a server or site
+  Susu-Group-Tracker: Command-line exercise covered by its own unit tests
