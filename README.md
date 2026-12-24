@@ -113,7 +113,7 @@ make test-portfolio                                        # everything, then a 
 pytest tests/portfolio -k "[Mukuru]"                        # one project's backend and own tests
 ```
 
-This needs [uv](https://docs.astral.sh/uv/), plus Docker for projects that need a database and Node.js for those written in it. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday and writes the results table to the run summary.
+This needs [uv](https://docs.astral.sh/uv/), plus Docker for projects that need a database and Node.js for those written in it. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday writes the results table to the run summary, and updates the [report site](https://neophukubye.github.io/Automated-E2E--API-Test-Suite/).
 
 To add a project, add it to `targets.yaml`. A test fails if a public repository is missing from that file, so new projects cannot go untested by accident.
 
