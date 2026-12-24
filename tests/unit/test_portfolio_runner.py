@@ -7,8 +7,8 @@ import pytest
 import requests
 
 from portfolio import runner
-from portfolio.registry import Service
-from portfolio.runner import ServiceError, running_service
+from portfolio.registry import Service, Suite
+from portfolio.runner import ServiceError, run_suite, running_service
 
 # Stands in for `python -m gunicorn APP --bind HOST:PORT`.
 FAKE_SERVER = """
@@ -32,7 +32,9 @@ def fake_checkout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     source.mkdir()
     (source / "gunicorn.py").write_text(FAKE_SERVER)
     (venv / "bin").mkdir(parents=True)
-    (venv / "bin" / "python").symlink_to(sys.executable)
+    python = venv / "bin" / "python"
+    python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    python.chmod(0o755)
     monkeypatch.setattr(runner, "clone", lambda *_: (source, "abc1234"))
     monkeypatch.setattr(runner, "install", lambda *_: venv)
 
@@ -59,3 +61,20 @@ def test_stops_the_server_on_exit(tmp_path: Path) -> None:
 def test_startup_crash_includes_the_log(tmp_path: Path) -> None:
     with pytest.raises(ServiceError, match="missing setting"), running_service(service("crash"), "owner", tmp_path):
         pass
+
+
+def test_start_command_receives_a_port(tmp_path: Path) -> None:
+    command = ["sh", "-c", f'exec "{sys.executable}" gunicorn.py ok --bind "127.0.0.1:$PORT"']
+    custom = Service(repo="demo", cwd=".", install=[], command=command)
+    with running_service(custom, "owner", tmp_path) as running:
+        assert requests.get(running.base_url, timeout=5).ok
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"), [("assert True", True), ("assert False", False), (None, False)], ids=["pass", "fail", "empty"]
+)
+def test_run_suite_reports_the_outcome(tmp_path: Path, body: str | None, expected: bool) -> None:
+    if body:
+        (tmp_path / "source" / "test_demo.py").write_text(f"def test_demo():\n    {body}\n")
+    passed, output = run_suite(Suite(repo="demo", cwd="."), "owner", tmp_path)
+    assert passed is expected, output
