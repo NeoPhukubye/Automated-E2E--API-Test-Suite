@@ -1,0 +1,41 @@
+<section class="figures" aria-label="Results by type">$figures</section>
+<section id="projects">
+  <h2>Projects</h2>
+  <p class="muted">Each project's live site, backend and own tests, last checked on $when. Select a project to see every check.</p>
+  <div class="tools" hidden>
+    <div class="filters" role="group" aria-label="Filter projects">
+      <button type="button" data-show="all" aria-pressed="true">All $count</button>
+      <button type="button" data-show="bad" aria-pressed="false">Failing $failing</button>
+      <button type="button" data-show="ok" aria-pressed="false">Passing $healthy</button>
+    </div>
+    <label for="find">Find a project <input id="find" type="search" autocomplete="off"></label>
+  </div>
+  <div class="panel" id="list">$rows</div>
+  <p id="empty" class="muted" role="status" hidden>No projects match.</p>
+</section>
+<script>
+{
+  const rows = [...document.querySelectorAll('.project')];
+  const buttons = [...document.querySelectorAll('[data-show]')];
+  const find = document.getElementById('find');
+  let show = 'all';
+  const update = () => {
+    const text = find.value.trim().toLowerCase();
+    for (const row of rows) {
+      row.hidden = !((show === 'all' || row.dataset.state === show) && row.dataset.name.includes(text));
+    }
+    const none = rows.every(row => row.hidden);
+    document.getElementById('list').hidden = none;
+    document.getElementById('empty').hidden = !none;
+  };
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      show = button.dataset.show;
+      for (const other of buttons) other.setAttribute('aria-pressed', other === button);
+      update();
+    });
+  }
+  find.addEventListener('input', update);
+  document.querySelector('.tools').hidden = false;
+}
+</script>
