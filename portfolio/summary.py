@@ -9,6 +9,8 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+Results = dict[str, dict[str, dict[str, str]]]
+
 ICONS = {"passed": "✅", "failed": "❌", "skipped": "➖"}
 
 
@@ -18,16 +20,21 @@ def outcome(case: ET.Element) -> str:
     return "skipped" if case.find("skipped") is not None else "passed"
 
 
-def render(reports: list[Path]) -> str:
-    """Build one table per test module, with a row per project."""
-    modules: dict[str, dict[str, dict[str, str]]] = defaultdict(lambda: defaultdict(dict))
+def collect(reports: list[Path]) -> Results:
+    """Group outcomes by test module, project and check."""
+    modules: Results = defaultdict(lambda: defaultdict(dict))
     for report in reports:
         for case in ET.parse(report).iter("testcase"):
             match = re.fullmatch(r"test_(\w+)\[(.+?)(?:-chromium)?(?:@.+)?\](?:@.+)?", case.get("name", ""))
             if match:
                 module = case.get("classname", "").rsplit(".", 1)[-1].removeprefix("test_")
                 modules[module][match[2]][match[1].replace("_", " ")] = outcome(case)
+    return modules
 
+
+def render(reports: list[Path]) -> str:
+    """Build one table per test module, with a row per project."""
+    modules = collect(reports)
     lines = []
     for module, projects in sorted(modules.items()):
         checks = list(dict.fromkeys(check for results in projects.values() for check in results))
