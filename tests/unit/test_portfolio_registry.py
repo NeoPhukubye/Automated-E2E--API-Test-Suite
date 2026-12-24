@@ -26,8 +26,18 @@ def test_site_url_lowercases_only_the_owner() -> None:
         {"services": [{"repo": "a", "helth": "/health"}]},
         {"services": [{"repo": "a", "openapi": False}]},
         {"services": [{"repo": "a", "server": "bash"}]},
+        {"services": [{"repo": "a", "install": []}]},
+        {"suites": [{"repo": "a"}, {"repo": "a"}]},
     ],
-    ids=["duplicate", "tested-and-excluded", "misspelled-key", "nothing-to-test", "unknown-server"],
+    ids=[
+        "duplicate",
+        "tested-and-excluded",
+        "misspelled-key",
+        "nothing-to-test",
+        "unknown-server",
+        "nothing-to-run",
+        "duplicate-suite",
+    ],
 )
 def test_rejects_invalid_registry(change: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
