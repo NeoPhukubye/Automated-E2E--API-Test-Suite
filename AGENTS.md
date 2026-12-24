@@ -27,7 +27,10 @@ Comprehensive end-to-end and API automated test framework targeting the FakeStor
 │   ├── product_page.py      # Product detail page
 │   ├── cart_page.py         # Shopping cart page
 │   └── checkout_page.py     # Checkout flow pages
+├── portfolio/               # Registry, runner and contract checks for the owner's GitHub projects
 ├── tests/
+│   ├── portfolio/           # Live-site and backend tests (opt-in: `make test-portfolio`)
+│   ├── unit/                # Offline tests of portfolio/
 │   ├── conftest.py          # Root fixtures (API client, Playwright config, Allure hooks)
 │   ├── api/                 # API test cases (113 tests)
 │   │   ├── test_auth.py
@@ -164,6 +167,7 @@ See `.env.example` for all available options:
 | `@pytest.mark.performance` | Response time and load tests |
 | `@pytest.mark.external` | Tests requiring network access |
 | `@pytest.mark.slow` | Slow running tests (>5s) |
+| `@pytest.mark.portfolio` | Tests of the owner's GitHub projects (opt-in) |
 | `@pytest.mark.serial` | Tests that must run serially |
 
 ## Key Patterns
