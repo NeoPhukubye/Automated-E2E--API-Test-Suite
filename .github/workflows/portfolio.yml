@@ -1,0 +1,101 @@
+name: Portfolio
+
+# Tests the owner's other GitHub projects. Kept apart from CI so that a bug in
+# one of them never blocks a change to this repository.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  targets:
+    name: Read registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      services: ${{ steps.registry.outputs.services }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - id: registry
+        run: |
+          python -c "import json; from portfolio.registry import load_registry; print('services=' + json.dumps([s.repo for s in load_registry().services]))" >> "$GITHUB_OUTPUT"
+
+  sites:
+    name: Sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Test sites and registry
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          pytest tests/portfolio/test_sites.py tests/portfolio/test_registry.py \
+            -n 2 --dist loadgroup --reruns 1 --junitxml=reports/portfolio-sites.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-sites
+          path: reports/portfolio-sites.xml
+          retention-days: 30
+
+  services:
+    name: Service (${{ matrix.service }})
+    needs: targets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: ${{ fromJSON(needs.targets.outputs.services) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: "pip"
+      - run: pip install -r requirements.txt uv
+      - name: Boot and test
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          pytest tests/portfolio/test_services.py -k "[$SERVICE]" --reruns 0 \
+            --junitxml="reports/portfolio-$SERVICE.xml"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-${{ matrix.service }}
+          path: reports/portfolio-*.xml
+          retention-days: 30
+
+  summary:
+    name: Summary
+    needs: [sites, services]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portfolio-*
+          path: reports
+          merge-multiple: true
+      - run: python3 -m portfolio.summary reports/*.xml >> "$GITHUB_STEP_SUMMARY"
