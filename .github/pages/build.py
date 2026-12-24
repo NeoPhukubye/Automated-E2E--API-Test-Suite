@@ -14,6 +14,11 @@ from html import escape
 from pathlib import Path
 from string import Template
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from portfolio.summary import collect  # noqa: E402
+
 REPO = os.environ.get("GITHUB_REPOSITORY", "NeoPhukubye/Automated-E2E--API-Test-Suite")
 REPO_URL = f"https://github.com/{REPO}"
 
@@ -25,6 +30,28 @@ SUITES = [
         for v in ("3.12", "3.11", "3.10")
     ),
 ]
+OWNER = REPO.split("/")[0]
+# (test module, heading, column label)
+GROUPS = [
+    ("sites", "Live sites", "Site"),
+    ("services", "Backends", "Backend"),
+    ("own_suites", "Own tests", "Own tests"),
+]
+CHECKS = {
+    "site renders content": "Page renders",
+    "no uncaught javascript errors": "No JavaScript errors",
+    "no broken assets": "No broken requests",
+    "does not call localhost": "No calls to localhost",
+    "no serious accessibility violations": "Accessible",
+    "fits mobile screen": "Fits a phone screen",
+    "boots": "Installs and starts",
+    "health": "Health check",
+    "listed endpoints respond": "Endpoints respond",
+    "get operations honour contract": "GET responses match the API spec",
+    "malformed json is rejected": "Rejects malformed JSON",
+    "cors does not trust any origin with credentials": "Safe CORS policy",
+    "own tests pass": "Test suite passes",
+}
 BACK_LINK = (
     '<p style="margin:0;padding:10px 16px;font:14px system-ui,sans-serif">'
     '<a href="../index.html" style="color:inherit;text-decoration:underline">All reports</a></p>'
@@ -83,13 +110,12 @@ def render_coverage(xml: Path) -> tuple[str, str]:
     root = ET.parse(xml).getroot()
     # The XML names files relative to their source folder, so find the folder in the checkout.
     sources = [Path(s.text or "").name for s in root.iter("source")]
-    repo_root = Path(__file__).resolve().parents[2]
     files = []
     for cls in root.iter("class"):
         lines = cls.findall("lines/line")
         name = cls.get("filename", "")
         if lines and not name.endswith("__init__.py"):
-            folder = next((s for s in sources if (repo_root / s / name).is_file()), "")
+            folder = next((s for s in sources if (ROOT / s / name).is_file()), "")
             covered = sum(line.get("hits") != "0" for line in lines)
             files.append((100 * covered / len(lines), str(Path(folder, name))))
     rows = "".join(
@@ -99,6 +125,69 @@ def render_coverage(xml: Path) -> tuple[str, str]:
         for pct, name in sorted(files)
     )
     return rows, f"{100 * float(root.get('line-rate', 0)):.0f}"
+
+
+def render_portfolio(reports: list[Path]) -> tuple[str, str]:
+    """Return the headline and the overview and project list, or empty strings without results."""
+    results = collect(reports)
+    names = sorted({name for module, *_ in GROUPS for name in results.get(module, {})}, key=str.lower)
+    if not names:
+        return "", ""
+
+    bars = []
+    for module, heading, _ in GROUPS:
+        projects = results.get(module, {})
+        broken = {name for name, checks in projects.items() if "failed" in checks.values()}
+        cells = "".join(
+            f'<i class="{"bad" if name in broken else "ok"}"></i>' for name in sorted(projects, key=broken.__contains__)
+        )
+        bars.append(
+            f'<div class="figure"><h2>{heading}</h2>'
+            f"<p><strong>{len(projects) - len(broken)}</strong> of {len(projects)} pass</p>"
+            f'<div class="cells" aria-hidden="true">{cells}</div></div>'
+        )
+
+    rows, healthy = [], 0
+    for name in names:
+        cells, details, failures = "", "", 0
+        for module, _, label in GROUPS:
+            checks = {c: o for c, o in results.get(module, {}).get(name, {}).items() if o != "skipped"}
+            bad = sum(o == "failed" for o in checks.values())
+            failures += bad
+            if bad:
+                state, text = "bad", f"{bad} failed" if len(checks) > 1 else "Failed"
+            else:
+                state, text = ("ok", "Passed") if checks else ("none", "Not tested")
+            cells += f'<span class="cell {state}"><span class="label">{label}</span>{text}</span>'
+            if checks:
+                items = "".join(
+                    f'<li class="{"bad" if o == "failed" else "ok"}">{escape(CHECKS.get(c, c.capitalize()))}'
+                    f"{' <b>Failed</b>' if o == 'failed' else ''}</li>"
+                    for c, o in checks.items()
+                )
+                details += f"<div><h3>{label}</h3><ul>{items}</ul></div>"
+        healthy += not failures
+        links = f'<a href="https://github.com/{OWNER}/{escape(name)}">Source code</a>'
+        if name in results.get("sites", {}):
+            links += f'<a href="https://{OWNER.lower()}.github.io/{escape(name)}/">Live site</a>'
+        rows.append(
+            f'<details class="project" data-name="{escape(name.lower())}" data-state="{"bad" if failures else "ok"}">'
+            f'<summary><span class="name">{escape(name)}</span>{cells}</summary>'
+            f'<div class="checks">{details}</div><p class="links">{links}</p></details>'
+        )
+
+    tested = max(s.get("timestamp", "")[:10] for r in reports for s in ET.parse(r).iter("testsuite"))
+    when = f"{datetime.fromisoformat(tested):%d %B %Y}".lstrip("0") if tested else "the last run"
+    template = Template(Path(__file__).with_name("portfolio.html").read_text(encoding="utf-8"))
+    section = template.substitute(
+        figures="".join(bars),
+        rows="".join(rows),
+        count=len(names),
+        failing=len(names) - healthy,
+        healthy=healthy,
+        when=when,
+    )
+    return f"{healthy} of {plural(len(names), 'project')} pass every check", section
 
 
 def render_run_info() -> str:
@@ -123,10 +212,14 @@ def main(artifacts: Path, site: Path) -> None:
 
     suites, total, failed = render_suites(artifacts)
     coverage_files, coverage_total = render_coverage(artifacts / "coverage-xml/coverage.xml")
+    headline, portfolio = render_portfolio(sorted(artifacts.glob("portfolio-*/*.xml")))
     template = Template(Path(__file__).with_name("index.html").read_text(encoding="utf-8"))
     page_html = template.substitute(
-        state="fail" if failed else "pass",
+        state="bad" if failed else "ok",
         verdict=f"{plural(failed, 'test')} failed" if failed else f"All {total} test runs passed",
+        headline=headline or "Automated E2E &amp; API tests",
+        portfolio=portfolio,
+        projects_link='<a href="#projects">Projects</a>' if portfolio else "",
         run_info=render_run_info(),
         suites=suites,
         coverage_total=coverage_total,
