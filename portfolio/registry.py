@@ -24,18 +24,25 @@ class Container(_Strict):
     provides: dict[str, str] = Field(description="Service variables; {address} becomes the container's host:port")
 
 
-class Service(_Strict):
-    """A backend that is cloned, installed and booted from source."""
+class Project(_Strict):
+    """What it takes to run code from a repository."""
 
     repo: str
-    app: str = "app.main:app"
     cwd: str = "backend"
-    install: list[str] = Field(default=["-r", "backend/requirements.txt"], min_length=1)
+    install: list[str] = Field(default=["-r", "backend/requirements.txt"], description="uv pip install arguments")
     python: str = "3.11"
-    server: str = Field(default="uvicorn", pattern="^(uvicorn|gunicorn)$")
-    health: str = "/health"
     env: dict[str, str] = {}
     container: Container | None = None
+    prepare: list[list[str]] = Field(default=[], description="Commands to run in cwd once the container is up")
+
+
+class Service(Project):
+    """A backend that is cloned, installed and booted from source."""
+
+    app: str = "app.main:app"
+    server: str = Field(default="uvicorn", pattern="^(uvicorn|gunicorn)$")
+    command: list[str] | None = Field(default=None, description="Start command for other stacks; must listen on $PORT")
+    health: str = "/health"
     endpoints: list[str] = Field(default=[], description="Paths to smoke test when the app publishes no OpenAPI spec")
     openapi: bool = True
 
@@ -43,13 +50,22 @@ class Service(_Strict):
     def _needs_something_to_test(self) -> "Service":
         if not self.openapi and not self.endpoints:
             raise ValueError(f"{self.repo}: list endpoints when openapi is false")
+        if not self.install and not self.command:
+            raise ValueError(f"{self.repo}: a Python service needs something to install")
         return self
+
+
+class Suite(Project):
+    """The project's own pytest suite."""
+
+    paths: list[str] = Field(default=[], description="Arguments for pytest; empty uses the project's own defaults")
 
 
 class Registry(_Strict):
     owner: str
     sites: list[str]
     services: list[Service]
+    suites: list[Suite] = []
     excluded: dict[str, str] = Field(description="Repository name -> reason it is not tested")
 
     def site_url(self, repo: str) -> str:
@@ -57,15 +73,21 @@ class Registry(_Strict):
 
     @property
     def known_repos(self) -> set[str]:
-        return {*self.sites, *(s.repo for s in self.services), *self.excluded}
+        return {*self.sites, *self.projects, *self.excluded}
+
+    @property
+    def projects(self) -> list[str]:
+        """Repositories whose code is run, as a service, a suite or both."""
+        return sorted({p.repo for p in [*self.services, *self.suites]})
 
     @model_validator(mode="after")
     def _consistent(self) -> "Registry":
         services = [s.repo for s in self.services]
-        for names in (self.sites, services):
+        suites = [s.repo for s in self.suites]
+        for names in (self.sites, services, suites):
             if len(names) != len(set(names)):
                 raise ValueError("duplicate repository in registry")
-        if clash := set(self.excluded) & {*self.sites, *services}:
+        if clash := set(self.excluded) & {*self.sites, *services, *suites}:
             raise ValueError(f"both tested and excluded: {sorted(clash)}")
         return self
 
