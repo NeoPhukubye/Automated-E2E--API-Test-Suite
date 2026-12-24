@@ -1,4 +1,4 @@
-.PHONY: help install install-dev test test-api test-e2e test-smoke test-regression test-integration test-performance test-parallel lint format format-fix typecheck coverage security clean pre-commit-install pre-commit-run allure check ci docs
+.PHONY: help test-unit test-portfolio install install-dev test test-api test-e2e test-smoke test-regression test-integration test-performance test-parallel lint format format-fix typecheck coverage security clean pre-commit-install pre-commit-run allure check ci docs
 
 # Default target
 help:
@@ -16,6 +16,8 @@ help:
 	@echo "  test-regression   - Run full regression suite"
 	@echo "  test-integration  - Run integration tests (cross-endpoint workflows)"
 	@echo "  test-performance  - Run performance tests"
+	@echo "  test-unit         - Run offline unit tests of the framework itself"
+	@echo "  test-portfolio    - Test my GitHub projects (live sites and backends from source)"
 	@echo "  test-parallel     - Run tests in parallel using pytest-xdist"
 	@echo ""
 	@echo "Code Quality:"
@@ -76,6 +78,15 @@ test-integration:
 test-performance:
 	pytest -m "performance" -v --tb=short --durations=10
 
+# Run offline unit tests
+test-unit:
+	pytest tests/unit/ --tb=short
+
+# Test the GitHub projects listed in portfolio/targets.yaml, then print a results table
+test-portfolio:
+	pytest tests/portfolio/ -n 3 --dist loadgroup --reruns 0 --junitxml=reports/portfolio.xml; \
+	status=$$?; python -m portfolio.summary reports/portfolio.xml; exit $$status
+
 # Run tests in parallel
 test-parallel:
 	pytest -n auto -v --tb=short --durations=10
@@ -102,7 +113,7 @@ security:
 
 # Run tests with coverage
 coverage:
-	pytest --cov=utils --cov=pages --cov=config \
+	pytest --cov=utils --cov=pages --cov=config --cov=portfolio \
 		--cov-report=term-missing \
 		--cov-report=html:reports/coverage-html \
 		--cov-report=xml:reports/coverage.xml
