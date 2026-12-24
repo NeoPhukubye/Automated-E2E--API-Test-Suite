@@ -62,6 +62,21 @@ def visit(request: pytest.FixtureRequest, browser: Browser) -> Iterator[Visit]:
     context.close()
 
 
+def settle_animations(page: Page) -> None:
+    """Scroll through the page so entrance effects finish: text caught mid-fade reads as low contrast."""
+    page.evaluate(
+        """async () => {
+            const pause = ms => new Promise(done => setTimeout(done, ms));
+            for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+                scrollTo(0, y);
+                await pause(100);
+            }
+            await pause(1000);
+            scrollTo(0, 0);
+        }"""
+    )
+
+
 @pytest.mark.smoke
 def test_site_renders_content(visit: Visit) -> None:
     assert visit.status == 200
@@ -83,6 +98,7 @@ def test_does_not_call_localhost(visit: Visit) -> None:
 
 
 def test_no_serious_accessibility_violations(visit: Visit) -> None:
+    settle_animations(visit.page)
     violations = Axe().run(visit.page).response["violations"]
     serious = [
         f"{v['id']} ({v['impact']}, {len(v['nodes'])} elements): {v['help']}"
