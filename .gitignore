@@ -76,3 +76,6 @@ temp/
 *.bak
 *.backup
 *.orig
+
+# Clones and virtualenvs created by the portfolio tests
+.portfolio/
