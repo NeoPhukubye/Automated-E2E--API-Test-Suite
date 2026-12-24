@@ -1,4 +1,4 @@
-# Every public, non-fork repository must appear below: as a site, a service, or
+# Every public, non-fork repository must appear below: as a site, a service, a suite, or
 # excluded with a reason. test_registry_covers_every_public_repo enforces this.
 owner: NeoPhukubye
 
@@ -33,6 +33,10 @@ services:
     cwd: .
     install: [-r, requirements.txt]
     health: /api/health
+  - repo: AuditFlow
+    app: main:app
+    cwd: .
+    install: [-r, requirements.txt]
   - repo: Barber_shop
     app: app:app
     server: gunicorn
@@ -44,6 +48,26 @@ services:
     cwd: .
     install: [.]
     health: /api/health
+  - repo: Elevate
+    cwd: .
+    install: []
+    env: {JWT_SECRET: placeholder}
+    container: &postgres
+      image: postgres:16-alpine
+      port: 5432
+      env: {POSTGRES_PASSWORD: test}
+      # Probe over TCP: while initialising, Postgres accepts only socket connections.
+      ready: [pg_isready, -q, -h, 127.0.0.1]
+      provides: {DATABASE_URL: "postgresql://postgres:test@{address}/postgres"}
+    prepare:
+      - [npm, ci, --no-audit, --no-fund]
+      - [npx, prisma, generate]
+      - [npm, run, build]
+      - [npx, prisma, db, push, --skip-generate]
+      - [npm, run, "prisma:seed"]
+    command: [npm, start]
+    openapi: false
+    endpoints: [/, /health, /api/v1/scenarios, /api/v1/skills]
   - repo: FinPilot-AI
   - repo: FlowStateAssist
     cwd: .
@@ -60,13 +84,7 @@ services:
   - repo: Kasi_Compass
     app: app.story_engine.api:app
   - repo: MaliMind-AI
-    container:
-      image: postgres:16-alpine
-      port: 5432
-      env: {POSTGRES_PASSWORD: test}
-      # Probe over TCP: while initialising, Postgres accepts only socket connections.
-      ready: [pg_isready, -q, -h, 127.0.0.1]
-      provides: {DATABASE_URL: "postgresql://postgres:test@{address}/postgres"}
+    container: *postgres
   - repo: Momo-SmartMoney-AI
   - repo: Mukuru
   - repo: paas-command-center
@@ -86,8 +104,54 @@ services:
     python: "3.10"
   - repo: TruthLens-AI
     health: /api/health
+  - repo: vibecoach-ai-mentor
+    app: main:app
+    install: [-r, pyproject.toml]
+    python: "3.12"
+    env: {GEMINI_API_KEY: placeholder}
+    health: /
+
+# The projects' own pytest suites, run from a fresh clone.
+suites:
+  - repo: Argus
+    cwd: .
+    install: [-r, requirements.txt]
+  - repo: AuditFlow
+    cwd: .
+    install: [-r, requirements.txt, pytest]
+  - repo: DirectorGPT
+    cwd: .
+    install: [".[dev]"]
+  - repo: FlowStateAssist
+    cwd: .
+    env: {PYTHONPATH: backend}
+    paths: [backend/tests]
+  - repo: forgemind-ai
+    python: "3.12"
+    env: {GEMINI_API_KEY: placeholder}
+  - repo: ForgePipeline-AI
+    cwd: .
+    python: "3.12"
+    install: [".[backend,dev]"]
+  - repo: Kasi_Compass
+    install: [-r, backend/requirements-dev.txt]
+  - repo: Mukuru
+  - repo: paas-command-center
+    cwd: .
+    python: "3.10"
+    install: [-r, requirements-dev.txt]
+  - repo: Support_Agent
+    python: "3.10"
+    install: [--torch-backend, cpu, -r, backend/requirements.txt]
+    env: {AWS_ACCESS_KEY_ID: test, AWS_SECRET_ACCESS_KEY: test, AWS_DEFAULT_REGION: us-east-1}
+  - repo: Susu-Group-Tracker
+    cwd: .
+    install: [pytest]
+  - repo: TruthLens-AI
+    container:
+      <<: *postgres
+      provides: {DATABASE_URL: "postgresql+asyncpg://postgres:test@{address}/postgres"}
 
 excluded:
-  C-and-.Net: Coursework exercises with no deployable application
+  C-and-.Net: Needs .NET, which the runner does not support yet
   micro1-eval-hackathon: Evaluation harness without a server or site
-  Susu-Group-Tracker: Command-line exercise covered by its own unit tests
