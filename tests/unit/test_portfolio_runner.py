@@ -86,3 +86,15 @@ def test_run_suite_uses_a_custom_command(tmp_path: Path, code: int, expected: bo
     passed, output = run_suite(suite, "owner", tmp_path)
     assert passed is expected
     assert "custom" in output
+
+
+def test_run_suite_ignores_settings_from_outside_the_workdir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "pytest.ini").write_text("[pytest]\naddopts = --no-such-option\n")
+    source = tmp_path / "work" / "src" / "demo"
+    source.mkdir(parents=True)
+    (source / "test_demo.py").write_text("def test_demo():\n    pass\n")
+    monkeypatch.setattr(runner, "clone", lambda *_: (source, "abc1234"))
+
+    passed, output = run_suite(Suite(repo="demo", cwd="."), "owner", tmp_path / "work")
+
+    assert passed, output
