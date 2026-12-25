@@ -53,13 +53,16 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def clone(owner: str, repo: str, workdir: Path) -> tuple[Path, str]:
+def clone(owner: str, repo: str, workdir: Path, private: bool = False) -> tuple[Path, str]:
     """Fetch a fresh copy of the default branch and return its path and commit."""
     source = workdir / "src" / repo
     if source.exists():
         shutil.rmtree(source)
     source.parent.mkdir(parents=True, exist_ok=True)
-    _run(["git", "clone", "-q", "--depth", "1", f"https://github.com/{owner}/{repo}.git", str(source)], workdir)
+    url = f"git@github.com:{owner}/{repo}.git" if private else f"https://github.com/{owner}/{repo}.git"
+    # Batch mode makes a missing SSH key fail instead of prompting.
+    ssh = "core.sshCommand=ssh -o BatchMode=yes"
+    _run(["git", "clone", "-q", "--depth", "1", "-c", ssh, url, str(source)], workdir)
     return source, _run(["git", "rev-parse", "--short", "HEAD"], source)
 
 
@@ -140,7 +143,7 @@ def workspace(project: Project, owner: str, workdir: Path) -> Iterator[Workspace
     workdir = workdir.resolve()
     home = workdir / "home" / project.repo
     home.mkdir(parents=True, exist_ok=True)
-    source, commit = clone(owner, project.repo, workdir)
+    source, commit = clone(owner, project.repo, workdir, project.private)
     cwd = source / project.cwd
     # Built from scratch so the project never sees the caller's credentials.
     env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(home), "LANG": "C.UTF-8", "PYTHONUNBUFFERED": "1"}
@@ -184,7 +187,7 @@ def running_service(service: Service, owner: str, workdir: Path) -> Iterator[Run
 def run_suite(suite: Suite, owner: str, workdir: Path) -> tuple[bool, str]:
     """Run the project's own tests and return whether they passed, with the end of their output."""
     with workspace(suite, owner, workdir) as space:
-        command = [space.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", *suite.paths]
+        command = suite.command or [space.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", *suite.paths]
         try:
             done = subprocess.run(
                 command, cwd=space.cwd, env=space.env, capture_output=True, text=True, timeout=SUITE_TIMEOUT
