@@ -78,3 +78,11 @@ def test_run_suite_reports_the_outcome(tmp_path: Path, body: str | None, expecte
         (tmp_path / "source" / "test_demo.py").write_text(f"def test_demo():\n    {body}\n")
     passed, output = run_suite(Suite(repo="demo", cwd="."), "owner", tmp_path)
     assert passed is expected, output
+
+
+@pytest.mark.parametrize(("code", "expected"), [(0, True), (3, False)])
+def test_run_suite_uses_a_custom_command(tmp_path: Path, code: int, expected: bool) -> None:
+    suite = Suite(repo="demo", cwd=".", install=[], command=["sh", "-c", f"echo custom; exit {code}"])
+    passed, output = run_suite(suite, "owner", tmp_path)
+    assert passed is expected
+    assert "custom" in output
