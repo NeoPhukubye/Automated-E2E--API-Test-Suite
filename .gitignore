@@ -77,5 +77,8 @@ temp/
 *.backup
 *.orig
 
+# Names of private repositories to test
+portfolio/targets.private.yaml
+
 # Clones and virtualenvs created by the portfolio tests
 .portfolio/
