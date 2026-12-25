@@ -186,6 +186,9 @@ def running_service(service: Service, owner: str, workdir: Path) -> Iterator[Run
 
 def run_suite(suite: Suite, owner: str, workdir: Path) -> tuple[bool, str]:
     """Run the project's own tests and return whether they passed, with the end of their output."""
+    workdir.mkdir(parents=True, exist_ok=True)
+    # pytest searches parent folders for settings; this stops it before it finds this repository's own.
+    (workdir / "pytest.ini").touch()
     with workspace(suite, owner, workdir) as space:
         command = suite.command or [space.python, "-m", "pytest", "-q", "-p", "no:cacheprovider", *suite.paths]
         try:
