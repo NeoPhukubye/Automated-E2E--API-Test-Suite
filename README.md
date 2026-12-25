@@ -104,9 +104,9 @@ Besides the two demo targets, the suite tests my own GitHub projects. [`portfoli
 
 - **Sites** are deployed to GitHub Pages. Each one is opened in Chromium and checked for blank pages, uncaught JavaScript errors, broken assets, calls to `localhost`, serious accessibility violations (axe-core) and mobile overflow.
 - **Services** are backends. Each one is cloned, installed into its own virtualenv and booted with a clean environment. The tests then read its OpenAPI document and check that no `GET` crashes, successful responses match their documented schemas, malformed JSON is rejected, and CORS does not trust every origin with credentials.
-- **Suites** are the projects' own pytest suites, run from a fresh clone.
+- **Suites** are the projects' own tests, run from a fresh clone: pytest, or another `command` for other stacks.
 
-A project can be in more than one group. Forks and private repositories are not tested.
+A project can be in more than one group. Forks are not tested. Private repositories are tested only on machines that list them in `portfolio/targets.private.yaml`. That file is git-ignored so their names stay out of this public repository. It takes `services` and `suites` in the same format, and clones over SSH.
 
 ```bash
 make test-portfolio                                        # everything, then a results table
