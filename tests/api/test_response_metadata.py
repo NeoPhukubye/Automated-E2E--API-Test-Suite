@@ -31,30 +31,35 @@ class TestResponseMetadata:
         assert "content-type" in response.headers
         assert "application/json" in response.headers["content-type"]
 
+    @pytest.mark.performance
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_products_response_time(self, api):
         response = api.get("/products")
         assert response.elapsed.total_seconds() < self.TIMEOUT_THRESHOLD
 
+    @pytest.mark.performance
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_single_product_response_time(self, api):
         response = api.get("/products/1")
         assert response.elapsed.total_seconds() < self.TIMEOUT_THRESHOLD
 
+    @pytest.mark.performance
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_carts_response_time(self, api):
         response = api.get("/carts")
         assert response.elapsed.total_seconds() < self.TIMEOUT_THRESHOLD
 
+    @pytest.mark.performance
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_users_response_time(self, api):
         response = api.get("/users")
         assert response.elapsed.total_seconds() < self.TIMEOUT_THRESHOLD
 
+    @pytest.mark.performance
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Response Time")
     def test_auth_response_time(self, api):
