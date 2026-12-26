@@ -1,0 +1,46 @@
+name: Live API
+
+# CI runs the API tests against tests/mock_api.py. This runs the same tests against the real
+# API, so a failure here means that the API, and therefore the mock, needs attention.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Same tests, real API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - name: Check that Cloudflare lets this runner through
+        id: access
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' -m 20 \
+            -A 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' https://fakestoreapi.com/products/1 || true)
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "403" ]; then
+            echo "::warning::Not tested: Cloudflare blocked this runner (HTTP 403)"
+            echo "**Not tested:** Cloudflare blocked this runner." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Run API tests
+        if: steps.access.outputs.status != '403'
+        env:
+          MOCK_API: "false"
+        run: pytest tests/api -m api --reruns 2 --reruns-delay 5 --junitxml=reports/live-api.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-api-junit
+          path: reports/live-api.xml
+          if-no-files-found: ignore
+          retention-days: 30
