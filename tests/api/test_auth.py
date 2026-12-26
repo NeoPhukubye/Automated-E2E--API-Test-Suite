@@ -20,7 +20,7 @@ class TestAuthLogin:
     @allure.story("Valid Login")
     def test_login_success(self, api, valid_credentials):
         response = api.post("/auth/login", json=valid_credentials)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         data = response.json()
         validate_auth_token_schema(data)
 
@@ -28,22 +28,22 @@ class TestAuthLogin:
     @allure.story("Invalid Credentials")
     def test_login_invalid_password(self, api):
         response = api.post("/auth/login", json={"username": "mor_2314", "password": "wrongpass"})
-        assert response.status_code in (400, 401)
+        assert response.status_code == 401
 
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("Invalid Credentials")
     def test_login_invalid_username(self, api):
         response = api.post("/auth/login", json={"username": "nonexistent_user", "password": "83r5^_"})
-        assert response.status_code in (400, 401)
+        assert response.status_code == 401
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Form Validation")
     def test_login_empty_credentials(self, api):
         response = api.post("/auth/login", json={"username": "", "password": ""})
-        assert response.status_code in (400, 401)
+        assert response.status_code == 400
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Form Validation")
     def test_login_missing_fields(self, api):
         response = api.post("/auth/login", json={})
-        assert response.status_code in (400, 401)
+        assert response.status_code == 400
