@@ -1,17 +1,13 @@
 """Root pytest fixtures shared across API and E2E tests."""
 
-import json
 import logging
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, urlparse
 
 import allure
 import pytest
-import requests_mock as requests_mock_module
 
 from config.settings import (
     BASE_URL,
@@ -20,6 +16,7 @@ from config.settings import (
     VIEWPORT_HEIGHT,
     VIEWPORT_WIDTH,
 )
+from tests.mock_api import FakeStoreMock
 from utils.api_client import APIClient, RequestLog
 from utils.test_data import DataGenerator
 
@@ -165,298 +162,38 @@ def pytest_runtest_makereport(item, call):
     setattr(item, f"rep_{rep.when}", rep)
 
 
-def _load_fixture(name: str) -> Any:
-    """Load a JSON fixture file from tests/fixtures/."""
-    p = Path(__file__).parent / "fixtures" / f"{name}.json"
-    with p.open(encoding="utf-8") as fh:
-        return json.load(fh)
+def api_is_mocked() -> bool:
+    """MOCK_API decides when it is set. Otherwise CI uses the mock, because Cloudflare may block its runners."""
+    explicit = os.getenv("MOCK_API", "").lower()
+    if explicit:
+        return explicit in ("true", "1", "yes")
+    return os.getenv("CI", "").lower() == "true"
 
 
-def _get_request_body(request_proxy) -> dict[str, Any]:
-    """Extract JSON body from a requests_mock _RequestObjectProxy."""
-    try:
-        body = request_proxy.body
-        if isinstance(body, bytes):
-            body = body.decode("utf-8")
-        if isinstance(body, str) and body:
-            result = json.loads(body)
-            return result if isinstance(result, dict) else {}
-    except Exception:
-        pass
-    return {}
-
-
-class APIMockBuilder:
-    """Builder class for creating configurable API mocks."""
-
-    def __init__(self, base_url: str = BASE_URL):
-        self.base_url = base_url
-        self.products = _load_fixture("products")
-        self.users = _load_fixture("users")
-        self.carts = _load_fixture("carts")
-        self.product1 = self.products[0] if self.products else _load_fixture("product_1")
-        self.login = _load_fixture("login")
-        self.categories = _load_fixture("categories")
-        self._carts_state = list(self.carts)
-        self._products_state = list(self.products)
-        self._users_state = list(self.users)
-
-    def _get_query(self, query: dict[str, list[str]], name: str, default=None) -> Any:
-        val = query.get(name, [default])
-        return val[0] if val else default
-
-    def _parse_url(self, url_str: str):
-        parsed = urlparse(url_str)
-        query = parse_qs(parsed.query)
-        return parsed.path, query
-
-    def mock_get(self, request, context):
-        """Mock GET requests."""
-        url_str = request.url if hasattr(request, "url") else str(request)
-        path, query = self._parse_url(url_str)
-
-        if path == "/products":
-            limit = int(self._get_query(query, "limit", len(self._products_state)))
-            sort = self._get_query(query, "sort", "")
-            result = list(self._products_state)
-            if sort == "desc":
-                result = sorted(result, key=lambda p: p["id"], reverse=True)
-            elif sort == "asc":
-                result = sorted(result, key=lambda p: p["id"])
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return result[:limit]
-
-        elif path.startswith("/products/category/"):
-            from urllib.parse import unquote
-
-            category = unquote(path.split("/")[-1])
-            filtered = [p for p in self._products_state if p.get("category") == category]
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return filtered if filtered else []
-
-        elif path == "/products/categories":
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return self.categories
-
-        elif path.startswith("/products/"):
-            pid = path.split("/")[-1]
-            if not pid.isdigit():
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "Product not found"}
-            product = next((p for p in self._products_state if str(p.get("id")) == pid), None)
-            if product is None:
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "Product not found"}
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return product
-
-        elif path == "/users":
-            limit = int(self._get_query(query, "limit", len(self._users_state)))
-            sort = self._get_query(query, "sort", "")
-            result = list(self._users_state)
-            if sort == "desc":
-                result = sorted(result, key=lambda u: u["id"], reverse=True)
-            elif sort == "asc":
-                result = sorted(result, key=lambda u: u["id"])
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return result[:limit]
-
-        elif path.startswith("/users/"):
-            uid = path.split("/")[-1]
-            if not uid.isdigit():
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "User not found"}
-            user = next((u for u in self._users_state if str(u.get("id")) == uid), None)
-            if user is None:
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "User not found"}
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return user
-
-        elif path == "/carts":
-            limit = int(self._get_query(query, "limit", len(self._carts_state)))
-            sort = self._get_query(query, "sort", "")
-            startdate = self._get_query(query, "startdate", "")
-            enddate = self._get_query(query, "enddate", "")
-            result = list(self._carts_state)
-            if startdate or enddate:
-                result = [
-                    c
-                    for c in result
-                    if (not startdate or c["date"] >= startdate) and (not enddate or c["date"] <= enddate)
-                ]
-            if sort == "desc":
-                result = sorted(result, key=lambda c: c["id"], reverse=True)
-            elif sort == "asc":
-                result = sorted(result, key=lambda c: c["id"])
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return result[:limit]
-
-        elif path.startswith("/carts/user/"):
-            uid = path.split("/")[-1]
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return [c for c in self._carts_state if str(c.get("userId")) == uid]
-
-        elif path.startswith("/carts/"):
-            cid = path.split("/")[-1]
-            if not cid.isdigit():
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "Cart not found"}
-            cart = next((c for c in self._carts_state if str(c.get("id")) == cid), None)
-            if cart is None:
-                context.status_code = 404
-                context.headers["Content-Type"] = "application/json"
-                return {"error": "Cart not found"}
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return cart
-
-        context.status_code = 404
-        return {"error": "Not found"}
-
-    def mock_post(self, request, context):
-        """Mock POST requests."""
-        url_str = request.url if hasattr(request, "url") else str(request)
-        path, _ = self._parse_url(url_str)
-        body = _get_request_body(request)
-
-        if path == "/auth/login":
-            return self.login
-        elif path == "/products":
-            context.status_code = 201
-            context.headers["Content-Type"] = "application/json"
-            new_id = max([p["id"] for p in self._products_state], default=0) + 1
-            new_product = {"id": new_id, **body}
-            self._products_state.append(new_product)
-            return new_product
-        elif path == "/users":
-            context.status_code = 201
-            context.headers["Content-Type"] = "application/json"
-            new_id = max([u["id"] for u in self._users_state], default=0) + 1
-            new_user = {"id": new_id, **body}
-            self._users_state.append(new_user)
-            return new_user
-        elif path == "/carts":
-            context.status_code = 201
-            context.headers["Content-Type"] = "application/json"
-            new_id = max([c["id"] for c in self._carts_state], default=0) + 1
-            new_cart = {"id": new_id, **body}
-            self._carts_state.append(new_cart)
-            return new_cart
-
-        context.status_code = 200
-        context.headers["Content-Type"] = "application/json"
-        return {}
-
-    def mock_put(self, request, context):
-        """Mock PUT requests."""
-        url_str = request.url if hasattr(request, "url") else str(request)
-        path, _ = self._parse_url(url_str)
-        body = _get_request_body(request)
-
-        if path.startswith("/products/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return {**self.product1, **body}
-        elif path.startswith("/users/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return {**self._users_state[0], **body} if self._users_state else {}
-        elif path.startswith("/carts/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return {**self._carts_state[0], **body} if self._carts_state else {}
-
-        context.status_code = 200
-        context.headers["Content-Type"] = "application/json"
-        return {}
-
-    def mock_patch(self, request, context):
-        """Mock PATCH requests."""
-        return self.mock_put(request, context)
-
-    def mock_delete(self, request, context):
-        """Mock DELETE requests."""
-        url_str = request.url if hasattr(request, "url") else str(request)
-        path, _ = self._parse_url(url_str)
-
-        if path.startswith("/products/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return self.product1
-        elif path.startswith("/users/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return self._users_state[0] if self._users_state else {}
-        elif path.startswith("/carts/"):
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return self._carts_state[0] if self._carts_state else {}
-
-        context.status_code = 200
-        context.headers["Content-Type"] = "application/json"
-        return {}
-
-    def login_matcher(self, request, context):
-        """Matcher that returns 401 for invalid credentials."""
-        body = _get_request_body(request)
-        username = body.get("username", "")
-        password = body.get("password", "")
-        if username == "mor_2314" and password == "83r5^_":
-            context.status_code = 200
-            context.headers["Content-Type"] = "application/json"
-            return self.login
-        context.status_code = 401
-        context.headers["Content-Type"] = "application/json"
-        return {"error": "Invalid credentials"}
-
-    def register_mocks(self, requests_mock):
-        """Register all mock handlers with requests_mock."""
-        requests_mock.get(requests_mock_module.ANY, json=self.mock_get)
-        requests_mock.post(requests_mock_module.ANY, json=self.mock_post)
-        requests_mock.put(requests_mock_module.ANY, json=self.mock_put)
-        requests_mock.patch(requests_mock_module.ANY, json=self.mock_patch)
-        requests_mock.delete(requests_mock_module.ANY, json=self.mock_delete)
-        requests_mock.post(
-            f"{self.base_url}/auth/login",
-            json=self.login_matcher,
-        )
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Skip timing tests under the mock: they would only measure the mock."""
+    if api_is_mocked():
+        for item in items:
+            if item.get_closest_marker("performance"):
+                item.add_marker(pytest.mark.skip(reason="response times are only meaningful against the live API"))
 
 
 @pytest.fixture(autouse=True)
-def mock_external_api(request):
-    """Mock external API calls in CI by default or when MOCK_API is enabled."""
-    should_mock = (
-        os.getenv("GITHUB_ACTIONS", "").lower() == "true"
-        or os.getenv("CI", "").lower() == "true"
-        or os.getenv("MOCK_API", "").lower() in ("true", "1", "yes")
-    )
-    if should_mock:
-        builder = APIMockBuilder(BASE_URL)
-        # Requesting requests_mock unconditionally would block every real call when mocking is off.
-        builder.register_mocks(request.getfixturevalue("requests_mock"))
-        yield builder
-    else:
+def mock_external_api(request: pytest.FixtureRequest) -> Iterator[FakeStoreMock | None]:
+    """Answer API calls from recorded data when mocking is on."""
+    if not api_is_mocked():
         yield None
+        return
+    mock = FakeStoreMock(BASE_URL)
+    # Requesting requests_mock unconditionally would block every real call when mocking is off.
+    mock.register(request.getfixturevalue("requests_mock"))
+    yield mock
 
 
 @pytest.fixture
-def mock_api_builder() -> APIMockBuilder:
-    """Provide an APIMockBuilder instance for custom mock configuration."""
-    return APIMockBuilder(BASE_URL)
+def mock_api_builder() -> FakeStoreMock:
+    """Provide a FakeStoreMock instance for custom mock configuration."""
+    return FakeStoreMock(BASE_URL)
 
 
 @pytest.fixture(scope="session")
