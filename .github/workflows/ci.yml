@@ -185,7 +185,7 @@ jobs:
       - name: Run tests with coverage
         run: |
           pytest --reruns 2 --reruns-delay 2 --cov=utils --cov=pages --cov=config --cov=portfolio \
-            --cov-fail-under=65 --cov-report=term-missing \
+            --cov-fail-under=80 --cov-report=term-missing \
             --cov-report=html:reports/coverage-html \
             --cov-report=xml:reports/coverage.xml
 
