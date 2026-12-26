@@ -85,7 +85,7 @@ class TestCartsEdgeCases:
             ],
         }
         response = api.post("/carts", json=payload)
-        assert_status_code(response, 201, accepted_codes=[200])
+        assert_status_code(response, 201)
         cart = assert_json_response(response)
         assert "id" in cart
         assert len(cart["products"]) == 2
