@@ -47,10 +47,6 @@ class ProductPage(BasePage):
         self.wait_until_ready()
         self.click(self.ADD_TO_CART_BUTTON)
 
-    def remove_from_cart(self) -> None:
-        self.wait_until_ready()
-        self.click(self.REMOVE_BUTTON)
-
     def go_back(
         self,
         wait_until: Literal["commit", "domcontentloaded", "load", "networkidle"] = "networkidle",
