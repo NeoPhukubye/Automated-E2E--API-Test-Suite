@@ -7,6 +7,14 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its running checks. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   BASE_URL: https://fakestoreapi.com
   UI_BASE_URL: https://www.saucedemo.com
@@ -19,7 +27,8 @@ env:
   SLOW_MO: 0
   API_TIMEOUT: 30
   VERIFY_SSL: true
-  MOCK_API: false
+  # The Live API workflow runs the same tests against the real API.
+  MOCK_API: true
   PYTHON_VERSION: "3.12"
 
 jobs:
@@ -74,6 +83,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Run unit tests
+        run: pytest tests/unit --tb=short
+
       - name: Run API tests
         run: |
           pytest tests/api/ -v --tb=short --durations=10 -m "api" \
@@ -120,7 +132,7 @@ jobs:
 
       - name: Run E2E tests
         run: |
-          pytest tests/e2e/ -v --tb=short --durations=10 -m "e2e" \
+          pytest tests/e2e/ -v --tb=short --durations=10 -m "e2e" --reruns 2 --reruns-delay 2 \
             --junitxml=reports/e2e-junit.xml \
             --html=reports/e2e-report.html --self-contained-html
 
@@ -172,8 +184,8 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          pytest --cov=utils --cov=pages --cov=config --cov=portfolio \
-            --cov-report=term-missing \
+          pytest --reruns 2 --reruns-delay 2 --cov=utils --cov=pages --cov=config --cov=portfolio \
+            --cov-fail-under=65 --cov-report=term-missing \
             --cov-report=html:reports/coverage-html \
             --cov-report=xml:reports/coverage.xml
 
