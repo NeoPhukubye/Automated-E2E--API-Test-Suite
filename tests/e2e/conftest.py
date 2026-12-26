@@ -5,11 +5,8 @@ from pathlib import Path
 import allure
 import pytest
 
-from pages.cart_page import CartPage
-from pages.checkout_page import CheckoutPage
 from pages.home_page import HomePage
 from pages.login_page import LoginPage
-from pages.product_page import ProductPage
 
 STANDARD_USER = "standard_user"
 STANDARD_PASSWORD = "secret_sauce"
@@ -24,30 +21,6 @@ VISUAL_USER = "visual_user"
 def login_page(page):
     """Provide a LoginPage instance."""
     return LoginPage(page)
-
-
-@pytest.fixture()
-def home_page(page):
-    """Provide a HomePage instance."""
-    return HomePage(page)
-
-
-@pytest.fixture()
-def cart_page(page):
-    """Provide a CartPage instance."""
-    return CartPage(page)
-
-
-@pytest.fixture()
-def product_page(page):
-    """Provide a ProductPage instance."""
-    return ProductPage(page)
-
-
-@pytest.fixture()
-def checkout_page(page):
-    """Provide a CheckoutPage instance."""
-    return CheckoutPage(page)
 
 
 @pytest.fixture()
@@ -81,35 +54,6 @@ def logged_in_performance_glitch_user(page):
     page.wait_for_url("**/inventory.html")
     HomePage(page).wait_until_ready()
     return page
-
-
-@pytest.fixture()
-def page_with_item(logged_in_page):
-    """Provide a page with one item already added to the cart."""
-    home = HomePage(logged_in_page)
-    home.add_item_to_cart(0)
-    home.page.locator(home.SHOPPING_CART_BADGE).first.wait_for(state="visible")
-    return logged_in_page
-
-
-@pytest.fixture()
-def page_with_multiple_items(logged_in_page):
-    """Provide a page with multiple items already added to the cart."""
-    home = HomePage(logged_in_page)
-    for i in range(3):
-        home.add_item_to_cart(i)
-    home.page.locator(home.SHOPPING_CART_BADGE).first.wait_for(state="visible")
-    return logged_in_page
-
-
-@pytest.fixture()
-def checkout_info() -> dict[str, str]:
-    """Provide valid checkout information."""
-    return {
-        "first_name": "John",
-        "last_name": "Doe",
-        "postal_code": "12345",
-    }
 
 
 @pytest.hookimpl(hookwrapper=True)
