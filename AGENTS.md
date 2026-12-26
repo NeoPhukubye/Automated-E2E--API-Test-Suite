@@ -174,8 +174,7 @@ See `.env.example` for all available options:
 
 ### API Testing
 - Use `api` fixture for APIClient with response storing for Allure
-- Use `api_client` fixture for raw APIClient access
-- Use `fake` or `fake_per_test` for test data generation
+- Use `fake` for test data generation
 - Schema validation via `utils/schema_validator.py` Pydantic models
 
 - Assert exact statuses and bodies. New API tests must pass with `MOCK_API=true` and `MOCK_API=false`
@@ -184,7 +183,6 @@ See `.env.example` for all available options:
 ### E2E Testing
 - Page Object Model: Each page has a dedicated class
 - Use `logged_in_page` fixture for authenticated tests
-- Use `page_with_item` / `page_with_multiple_items` for cart state
 - Automatic screenshot capture on failure via conftest hook
 
 ### Adding New Tests
