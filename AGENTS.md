@@ -154,7 +154,7 @@ See `.env.example` for all available options:
 - `SLOW_MO`: Slow down Playwright operations
 - `API_TIMEOUT`: API request timeout
 - `VERIFY_SSL`: Verify SSL certificates
-- `MOCK_API`: Enable API mocking for CI
+- `MOCK_API`: `true` uses `tests/mock_api.py`, `false` the real API; when unset, only CI uses the mock
 
 ## Test Markers
 | Marker | Description |
@@ -178,6 +178,9 @@ See `.env.example` for all available options:
 - Use `fake` or `fake_per_test` for test data generation
 - Schema validation via `utils/schema_validator.py` Pydantic models
 
+- Assert exact statuses and bodies. New API tests must pass with `MOCK_API=true` and `MOCK_API=false`
+- When the live API changes, update `tests/mock_api.py` to match it
+
 ### E2E Testing
 - Page Object Model: Each page has a dedicated class
 - Use `logged_in_page` fixture for authenticated tests
@@ -198,3 +201,5 @@ GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 4. **coverage**: Coverage reports (HTML + XML)
 
 All jobs upload artifacts with 7-day retention.
+
+`.github/workflows/live-api.yml` runs the API tests against the real API every day.
