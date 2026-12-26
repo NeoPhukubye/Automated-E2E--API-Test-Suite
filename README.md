@@ -247,7 +247,7 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 - **Lint & Type Check**: Ruff + MyPy on Python 3.12
 - **API Tests**: Unit tests and mocked API tests on Python 3.10, 3.11 and 3.12, with JUnit and HTML reports
 - **E2E Tests**: Playwright Chromium on Python 3.12 with failure artifacts (reports/screenshots)
-- **Coverage**: HTML and XML reports. The job fails below 65%
+- **Coverage**: HTML and XML reports. The job fails below 80%
 - **Security Audit**: pip-audit on the pinned dependencies
 - **Pre-commit**: The same hooks that run locally
 
