@@ -1,16 +1,31 @@
 # Automated E2E & API Test Suite
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
-[![Pytest](https://img.shields.io/badge/pytest-8.3.5-green)](https://pytest.org/)
-[![Playwright](https://img.shields.io/badge/playwright-1.64.0-blue)](https://playwright.dev/)
+[![CI](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/ci.yml/badge.svg)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/ci.yml)
+[![Live API](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/live-api.yml/badge.svg)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/live-api.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![CI Status](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions/workflows/ci.yml/badge.svg)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions)
-[![Coverage](https://img.shields.io/badge/coverage-80%25%2B-brightgreen)](https://github.com/NeoPhukubye/Automated-E2E--API-Test-Suite/actions)
-[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
-[![Type Checked: MyPy](https://img.shields.io/badge/type%20checked-mypy-blue.svg)](https://mypy-lang.org/)
-[![Security: pip-audit](https://img.shields.io/badge/security-pip--audit-red)](https://github.com/pypa/pip-audit)
 
-Comprehensive automated test framework for the [FakeStore API](https://fakestoreapi.com) and [Sauce Demo](https://www.saucedemo.com) web application.
+A Python test framework with three jobs:
+
+1. **API tests** for [FakeStore](https://fakestoreapi.com), run against a mock on every push and against the real API every day.
+2. **Browser tests** for [Sauce Demo](https://www.saucedemo.com), using Playwright and page objects.
+3. **Portfolio checks** that clone, boot and test my own GitHub projects every week.
+
+**[See the latest results](https://neophukubye.github.io/Automated-E2E--API-Test-Suite/)**
+
+## Design Decisions
+
+**The mock has to match the real API.** Cloudflare can block CI runners, so CI uses [`tests/mock_api.py`](tests/mock_api.py). A mock can drift until the tests prove nothing, so the [Live API workflow](.github/workflows/live-api.yml) runs the same tests without it. FakeStore has some odd behaviour, and the mock copies it: a missing product returns `200` with an empty body, `limit` is applied before `sort`, and `limit=-1` drops the last item.
+
+**Tests assert exact results.** A check such as `status in (200, 400, 404)` cannot fail in a useful way. Where the API is wrong or lenient, the test pins what it does today, so any change is noticed.
+
+**Retries never repeat a write.** [`APIClient`](utils/api_client.py) retries idempotent requests after a 5xx. It does not retry `POST` or `PATCH`, because the server may already have saved the change. It retries any method after a 403 or 429, because those requests were turned away.
+
+**Response times are measured only against the real API.** Timing a mock says nothing, so those tests are skipped when it is on.
+
+**Test reruns are limited to CI jobs that depend on the network.** Local runs never rerun a test, so flakiness stays visible.
+
+**Other projects' code is isolated.** Each portfolio project gets its own virtualenv and a clean environment, so it does not inherit this process's environment variables or pytest settings.
 
 ## Tech Stack
 
@@ -50,7 +65,8 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 │   └── summary.py           # JUnit results to Markdown table
 ├── tests/
 │   ├── portfolio/           # Live-site and backend tests (opt-in)
-│   ├── unit/                # Offline tests of the portfolio code
+│   ├── unit/                # Offline tests of the framework itself
+│   ├── mock_api.py          # Offline stand-in for the FakeStore API
 │   ├── conftest.py          # Root fixtures (API client, mocking, Allure hooks)
 │   ├── api/                 # API test suite
 │   │   ├── __init__.py
@@ -87,7 +103,7 @@ Comprehensive automated test framework for the [FakeStore API](https://fakestore
 │   ├── assertions.py        # Reusable assertion helpers
 │   ├── schema_validator.py  # JSON Schema contracts
 │   └── test_data.py         # Faker-based test data generator
-├── .github/workflows/ci.yml # CI pipeline
+├── .github/workflows/       # CI, live API and portfolio pipelines
 ├── pytest.ini               # Pytest configuration and markers
 ├── requirements.txt         # Python dependencies
 ├── requirements-dev.txt     # Development dependencies
@@ -113,7 +129,7 @@ make test-portfolio                                        # everything, then a 
 pytest tests/portfolio -k "[Mukuru]"                        # one project's backend and own tests
 ```
 
-This needs [uv](https://docs.astral.sh/uv/), plus Docker for projects that need a database and Node.js for those written in it. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday writes the results table to the run summary, and updates the [report site](https://neophukubye.github.io/Automated-E2E--API-Test-Suite/).
+This needs [uv](https://docs.astral.sh/uv/), plus Docker for projects that need a database and Node.js for those written in it. Plain `pytest` skips these tests, because they depend on other repositories. The [Portfolio workflow](.github/workflows/portfolio.yml) runs them every Monday, writes the results table to the run summary, and updates the [report site](https://neophukubye.github.io/Automated-E2E--API-Test-Suite/).
 
 To add a project, add it to `targets.yaml`. A test fails if a public repository is missing from that file, so new projects cannot go untested by accident.
 
@@ -157,7 +173,7 @@ Settings are loaded from environment variables (see `.env.example`):
 | `SLOW_MO` | `0` | Slow down Playwright actions (ms) |
 | `API_TIMEOUT` | `30` | API request timeout (seconds) |
 | `VERIFY_SSL` | `true` | Verify SSL certificates for API requests |
-| `MOCK_API` | *(unset)* | Set to `true` to mock API calls using local fixtures |
+| `MOCK_API` | *(unset)* | `true` uses the mock and `false` the real API. When unset, only CI uses the mock |
 
 ## Running Tests
 
@@ -189,8 +205,7 @@ pytest --cov=utils --cov=pages --cov=config --cov-report=term-missing --cov-repo
 
 ### Mocked API Mode
 
-`tests/conftest.py` auto-enables API mocking in CI (`CI`/`GITHUB_ACTIONS`).  
-For local runs without external network access, enable mocks explicitly:
+CI uses the mock. Local runs use the real API unless you turn the mock on:
 
 ```bash
 MOCK_API=true pytest tests/api/
@@ -230,9 +245,11 @@ After every passing CI run on `main`, the reports are published to [GitHub Pages
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
 - **Lint & Type Check**: Ruff + MyPy on Python 3.12
-- **API Tests**: Matrix across Python 3.10, 3.11, 3.12 with retries, coverage, JUnit, HTML, and Allure artifacts
+- **API Tests**: Unit tests and mocked API tests on Python 3.10, 3.11 and 3.12, with JUnit and HTML reports
 - **E2E Tests**: Playwright Chromium on Python 3.12 with failure artifacts (reports/screenshots)
-- **Coverage**: Coverage reports (HTML + XML) with 7-day retention
+- **Coverage**: HTML and XML reports. The job fails below 65%
+- **Security Audit**: pip-audit on the pinned dependencies
+- **Pre-commit**: The same hooks that run locally
 
 All jobs upload artifacts with 7-day retention.
 
@@ -274,7 +291,7 @@ make allure
 
 - Formatting: Ruff (line length 120)
 - Linting: Ruff with strict rules
-- Type Checking: MyPy (strict mode for source code)
+- Type Checking: MyPy (strictest for `portfolio/`)
 - Security: pip-audit for vulnerability scanning
 
 ## License
