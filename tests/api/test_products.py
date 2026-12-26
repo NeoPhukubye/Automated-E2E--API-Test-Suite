@@ -107,27 +107,26 @@ class TestProductsCreate:
     @allure.story("Create Product")
     def test_create_product(self, api, new_product_payload):
         response = api.post("/products", json=new_product_payload)
-        assert_status_code(response, 201, accepted_codes=[200])
+        assert_status_code(response, 201)
         product = assert_json_response(response)
-        assert_has_keys(product, ["id", "title", "price", "category"])
-        # Mock returns fixture product, so just verify structure
-        assert "id" in product
+        assert_has_keys(product, ["id"])
+        assert {k: product[k] for k in new_product_payload} == new_product_payload
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Create Product")
     def test_create_product_returns_id(self, api, new_product_payload):
         response = api.post("/products", json=new_product_payload)
-        assert_status_code(response, 201, accepted_codes=[200])
+        assert_status_code(response, 201)
         product = assert_json_response(response)
         assert isinstance(product["id"], int | float)
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Create Product Validation")
     def test_create_product_invalid_data(self, api):
-        """Test creating product with invalid data returns error."""
+        """The API does not validate: an empty title is accepted and echoed."""
         response = api.post("/products", json={"title": ""})
-        # API may accept or reject - just verify we get a response
-        assert response.status_code in (200, 201, 400, 422)
+        assert_status_code(response, 201)
+        assert assert_json_response(response)["title"] == ""
 
 
 @pytest.mark.api
@@ -148,8 +147,7 @@ class TestProductsUpdate:
         response = api.put("/products/1", json=payload)
         assert_status_code(response, 200)
         product = assert_json_response(response)
-        # Mock returns fixture product, verify structure
-        assert_has_keys(product, ["id", "title", "price", "category"])
+        assert product == {"id": 1, **payload}
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Patch Product")
@@ -157,16 +155,17 @@ class TestProductsUpdate:
         payload = {"title": "Patched Title", "price": 19.99}
         response = api.patch("/products/1", json=payload)
         assert_status_code(response, 200)
-        product = assert_json_response(response)
-        assert_has_keys(product, ["id", "title", "price", "category"])
+        # Only the patched fields come back, not the merged product.
+        assert assert_json_response(response) == {"id": 1, **payload}
 
     @allure.severity(allure.severity_level.NORMAL)
     @allure.story("Update Product")
     def test_update_nonexistent_product(self, api):
         payload = {"title": "Updated", "price": 10.0}
         response = api.put("/products/99999", json=payload)
-        # FakeStore API returns 200 even for non-existent
-        assert response.status_code in (200, 404)
+        # The API does not check that the product exists.
+        assert_status_code(response, 200)
+        assert assert_json_response(response) == {"id": 99999, **payload}
 
 
 @pytest.mark.api
@@ -192,4 +191,5 @@ class TestProductsDelete:
     @allure.story("Delete Product")
     def test_delete_nonexistent_product(self, api):
         response = api.delete("/products/99999")
-        assert response.status_code in (200, 404)
+        assert_status_code(response, 200)
+        assert response.text == ""
