@@ -1,7 +1,6 @@
 """JSON Schema validation contracts for API responses using Pydantic models."""
 
-from collections.abc import Sequence
-from typing import Any, TypeVar, cast
+from typing import Any, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
@@ -114,31 +113,6 @@ class AuthToken(BaseModel):
     """Auth token response model."""
 
     token: str = Field(min_length=1)
-
-
-class LoginResponse(BaseModel):
-    """Login response model."""
-
-    id: int
-    username: str = Field(min_length=1)
-    email: str = Field(pattern=r"^[^@]+@[^@]+\.[^@]+$")
-    firstname: str = Field(min_length=1)
-    lastname: str = Field(min_length=1)
-    gender: str | None = None
-    image: str | None = None
-    token: str = Field(min_length=1)
-
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        populate_by_name=True,
-        extra="forbid",
-    )
-
-
-class Category(BaseModel):
-    """Category response model."""
-
-    name: str = Field(min_length=1)
 
 
 # Schema dictionaries for backward compatibility with jsonschema
@@ -281,157 +255,8 @@ def validate_auth_token_schema(response: dict[str, Any]) -> AuthToken:
     return AuthToken.model_validate(response)
 
 
-def validate_login_response_schema(response: dict[str, Any]) -> LoginResponse:
-    """Validate a login response against the Pydantic model."""
-    return LoginResponse.model_validate(response)
-
-
 def validate_products(products: list[dict[str, Any]]) -> list[Product]:
     """Validate a list of product responses against the schema."""
     if not isinstance(products, list):
         raise TypeError(f"Expected list, got {type(products).__name__}")
     return [validate_product_schema(p) for p in products]
-
-
-def validate_carts(carts: list[dict[str, Any]]) -> list[Cart]:
-    """Validate a list of cart responses against the schema."""
-    if not isinstance(carts, list):
-        raise TypeError(f"Expected list, got {type(carts).__name__}")
-    return [validate_cart_schema(c) for c in carts]
-
-
-def validate_users(users: list[dict[str, Any]]) -> list[User]:
-    """Validate a list of user responses against the schema."""
-    if not isinstance(users, list):
-        raise TypeError(f"Expected list, got {type(users).__name__}")
-    return [validate_user_schema(u) for u in users]
-
-
-def validate_items(items: Sequence[dict[str, Any]], model: type[T]) -> list[T]:
-    """Validate a sequence of items against a Pydantic model.
-
-    Generic helper that can validate any list of items against any model.
-
-    Args:
-        items: Sequence of dictionaries to validate.
-        model: Pydantic model class to validate against.
-
-    Returns:
-        List of validated model instances.
-
-    Raises:
-        TypeError: If items is not a sequence.
-        ValidationError: If any item fails validation.
-    """
-    if not isinstance(items, list | tuple):
-        raise TypeError(f"Expected list or tuple, got {type(items).__name__}")
-    return [model.model_validate(item) for item in items]
-
-
-def validate_single_item(item: dict[str, Any], model: type[T]) -> T:
-    """Validate a single item against a Pydantic model.
-
-    Generic helper that can validate any single item against any model.
-
-    Args:
-        item: Dictionary to validate.
-        model: Pydantic model class to validate against.
-
-    Returns:
-        Validated model instance.
-
-    Raises:
-        TypeError: If item is not a dictionary.
-        ValidationError: If item fails validation.
-    """
-    if not isinstance(item, dict):
-        raise TypeError(f"Expected dict, got {type(item).__name__}")
-    return model.model_validate(item)
-
-
-def validate_optional_field(data: dict[str, Any], field: str, expected_type: type) -> bool:
-    """Check if an optional field exists and is of the expected type.
-
-    Args:
-        data: Dictionary to check.
-        field: Field name to check.
-        expected_type: Expected type of the field value.
-
-    Returns:
-        True if field exists and is of expected type, False otherwise.
-    """
-    if field not in data:
-        return False
-    return isinstance(data[field], expected_type)
-
-
-def get_schema_for_type(entity_type: str) -> dict[str, Any] | None:
-    """Return the JSON schema for a given entity type.
-
-    Args:
-        entity_type: One of 'product', 'cart', 'user', 'auth_token', 'login_response'.
-
-    Returns:
-        The JSON schema dict, or None if the type is unknown.
-    """
-    schemas: dict[str, dict[str, Any]] = {
-        "product": PRODUCT_SCHEMA,
-        "cart": CART_SCHEMA,
-        "user": USER_SCHEMA,
-        "auth_token": AUTH_TOKEN_SCHEMA,
-        "login_response": LOGIN_RESPONSE_SCHEMA,
-    }
-    return schemas.get(entity_type)
-
-
-def get_model_for_type(entity_type: str) -> type[BaseModel] | None:
-    """Return the Pydantic model for a given entity type.
-
-    Args:
-        entity_type: One of 'product', 'cart', 'user', 'auth_token', 'login_response'.
-
-    Returns:
-        The Pydantic model class, or None if the type is unknown.
-    """
-    models = {
-        "product": Product,
-        "cart": Cart,
-        "user": User,
-        "auth_token": AuthToken,
-        "login_response": LoginResponse,
-    }
-    return cast(type[BaseModel] | None, models.get(entity_type))
-
-
-def validate_response(
-    response_data: dict[str, Any] | list[dict[str, Any]],
-    entity_type: str,
-    is_list: bool = False,
-) -> Any | list[Any]:
-    """Validate an API response against a known entity type.
-
-    Args:
-        response_data: Response data (dict or list of dicts).
-        entity_type: Entity type string (product, cart, user, etc.).
-        is_list: Whether the response is expected to be a list.
-
-    Returns:
-        Validated model instance or list of instances.
-
-    Raises:
-        ValueError: If entity_type is unknown.
-        TypeError: If response type doesn't match is_list.
-        ValidationError: If validation fails.
-    """
-    model = get_model_for_type(entity_type)
-    if model is None:
-        raise ValueError(f"Unknown entity type: {entity_type}")
-
-    if is_list:
-        if not isinstance(response_data, list):
-            raise TypeError(f"Expected list for {entity_type}, got {type(response_data).__name__}")
-        return validate_items(response_data, model)
-    else:
-        if not isinstance(response_data, dict):
-            raise TypeError(f"Expected dict for {entity_type}, got {type(response_data).__name__}")
-        return model.model_validate(response_data)
