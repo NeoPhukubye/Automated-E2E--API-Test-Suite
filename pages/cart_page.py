@@ -39,10 +39,6 @@ class CartPage(BasePage):
         self.wait_until_ready()
         return self.page.locator(self.CART_ITEM_NAME).all_text_contents()
 
-    def get_cart_item_prices(self) -> list[str]:
-        self.wait_until_ready()
-        return self.page.locator(self.CART_ITEM_PRICE).all_text_contents()
-
     def remove_item(self, index: int = 0):
         self.wait_until_ready()
         self.page.locator(self.REMOVE_BUTTON).nth(index).click()
