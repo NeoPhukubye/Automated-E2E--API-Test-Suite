@@ -25,7 +25,7 @@ class TestUserLoginWorkflow:
     @allure.story("User Registration Flow")
     def test_create_user_then_login(self, api, test_user):
         create_resp = api.post("/users", json=test_user)
-        assert create_resp.status_code in (200, 201)
+        assert create_resp.status_code == 201
         user = create_resp.json()
         assert "id" in user
 
@@ -33,8 +33,8 @@ class TestUserLoginWorkflow:
             "/auth/login",
             json={"username": test_user["username"], "password": test_user["password"]},
         )
-        # FakeStore may not persist new users for login, so accept auth failure
-        assert login_resp.status_code in (200, 201, 400, 401)
+        # The API confirms the new user but does not store it, so the login must fail.
+        assert login_resp.status_code == 401
 
 
 @pytest.mark.api
@@ -54,7 +54,7 @@ class TestCartWorkflow:
         cart_items = [{"productId": p["id"], "quantity": 1} for p in products[:2]]
         cart_payload = {"userId": 1, "date": "2024-06-15", "products": cart_items}
         create_resp = api.post("/carts", json=cart_payload)
-        assert_status_code(create_resp, 201, accepted_codes=[200])
+        assert_status_code(create_resp, 201)
         cart = assert_json_response(create_resp)
         assert "id" in cart
         assert "products" in cart
@@ -92,7 +92,7 @@ class TestCartWorkflow:
             "products": [{"productId": 1, "quantity": 3}],
         }
         create_resp = api.post("/carts", json=payload)
-        assert_status_code(create_resp, 201, accepted_codes=[200])
+        assert_status_code(create_resp, 201)
 
         # Read
         get_resp = api.get(f"/carts/{cart_id}")
