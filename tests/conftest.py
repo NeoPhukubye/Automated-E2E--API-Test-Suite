@@ -1,20 +1,20 @@
 """Root pytest fixtures shared across API and E2E tests."""
 
 import logging
-import os
 from collections.abc import Iterator
-from contextlib import contextmanager
-from typing import Any
 
 import allure
 import pytest
 
 from config.settings import (
     BASE_URL,
+    BROWSER,
     HEADLESS,
+    SLOW_MO,
     UI_BASE_URL,
     VIEWPORT_HEIGHT,
     VIEWPORT_WIDTH,
+    settings,
 )
 from tests.mock_api import FakeStoreMock
 from utils.api_client import APIClient, RequestLog
@@ -82,19 +82,8 @@ class ResponseStoringAPIClient:
 def api(request):
     """Provide an API client that stores responses for Allure reporting."""
     client = APIClient(log_requests=True)
+    request.node._api_client = client
     yield ResponseStoringAPIClient(client, request)
-    client.close()
-
-
-@pytest.fixture
-def api_client() -> Iterator[APIClient]:
-    """Provide a raw API client without response storing wrapper.
-
-    Useful for tests that need direct access to the client methods
-    or need to inspect request logs.
-    """
-    client = APIClient(log_requests=True)
-    yield client
     client.close()
 
 
@@ -104,16 +93,10 @@ def fake() -> DataGenerator:
     return DataGenerator()
 
 
-@pytest.fixture
-def fake_per_test() -> DataGenerator:
-    """Provide a fresh DataGenerator instance per test for isolation."""
-    return DataGenerator(seed=None)
-
-
 @pytest.fixture(scope="session")
 def browser_type_launch_args(browser_type_launch_args):
     """Configure Playwright browser launch options from settings."""
-    return {**browser_type_launch_args, "headless": HEADLESS}
+    return {**browser_type_launch_args, "headless": HEADLESS, "slow_mo": SLOW_MO}
 
 
 @pytest.fixture(scope="session")
@@ -162,17 +145,15 @@ def pytest_runtest_makereport(item, call):
     setattr(item, f"rep_{rep.when}", rep)
 
 
-def api_is_mocked() -> bool:
-    """MOCK_API decides when it is set. Otherwise CI uses the mock, because Cloudflare may block its runners."""
-    explicit = os.getenv("MOCK_API", "").lower()
-    if explicit:
-        return explicit in ("true", "1", "yes")
-    return os.getenv("CI", "").lower() == "true"
+def pytest_configure(config: pytest.Config) -> None:
+    """Use the BROWSER setting unless --browser is given."""
+    if not config.option.browser:
+        config.option.browser = [BROWSER]
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Skip timing tests under the mock: they would only measure the mock."""
-    if api_is_mocked():
+    if settings.use_mock_api:
         for item in items:
             if item.get_closest_marker("performance"):
                 item.add_marker(pytest.mark.skip(reason="response times are only meaningful against the live API"))
@@ -181,19 +162,13 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 @pytest.fixture(autouse=True)
 def mock_external_api(request: pytest.FixtureRequest) -> Iterator[FakeStoreMock | None]:
     """Answer API calls from recorded data when mocking is on."""
-    if not api_is_mocked():
+    if not settings.use_mock_api:
         yield None
         return
     mock = FakeStoreMock(BASE_URL)
     # Requesting requests_mock unconditionally would block every real call when mocking is off.
     mock.register(request.getfixturevalue("requests_mock"))
     yield mock
-
-
-@pytest.fixture
-def mock_api_builder() -> FakeStoreMock:
-    """Provide a FakeStoreMock instance for custom mock configuration."""
-    return FakeStoreMock(BASE_URL)
 
 
 @pytest.fixture(scope="session")
@@ -206,54 +181,3 @@ def base_url() -> str:
 def valid_credentials() -> dict:
     """Provide valid login credentials for FakeStore API."""
     return {"username": "mor_2314", "password": "83r5^_"}
-
-
-@pytest.fixture
-def invalid_credentials() -> dict:
-    """Provide invalid login credentials for negative testing."""
-    return {"username": "invalid_user", "password": "wrong_password"}
-
-
-@pytest.fixture
-def test_product_ids() -> list[int]:
-    """Provide a list of valid product IDs for testing."""
-    return [1, 2, 3, 4, 5]
-
-
-@pytest.fixture
-def test_user_ids() -> list[int]:
-    """Provide a list of valid user IDs for testing."""
-    return [1, 2, 3]
-
-
-@pytest.fixture
-def test_cart_ids() -> list[int]:
-    """Provide a list of valid cart IDs for testing."""
-    return [1, 2, 3]
-
-
-@pytest.fixture
-def performance_thresholds() -> dict[str, float]:
-    """Provide performance thresholds for SLA testing."""
-    return {
-        "api_response_time": 2.0,  # seconds
-        "login_response_time": 1.0,
-        "product_list_response_time": 1.5,
-        "product_detail_response_time": 1.0,
-    }
-
-
-@contextmanager
-def temporary_mock(requests_mock, path: str, method: str, response: Any, status_code: int = 200):
-    """Context manager for temporarily adding a mock response."""
-    matcher = requests_mock.request(method.upper(), path, json=response, status_code=status_code)
-    try:
-        yield matcher
-    finally:
-        requests_mock.remove_matcher(matcher)
-
-
-@pytest.fixture
-def temp_mock(requests_mock):
-    """Provide a temporary mock context manager."""
-    return temporary_mock
