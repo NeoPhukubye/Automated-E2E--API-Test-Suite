@@ -54,7 +54,8 @@ class TestCartsRead:
         response = api.get("/carts", params={"startdate": "2020-01-01", "enddate": "2020-12-31"})
         assert response.status_code == 200
         carts = response.json()
-        assert isinstance(carts, list)
+        assert carts
+        assert all(c["date"].startswith("2020-") for c in carts)
 
     @allure.severity(allure.severity_level.CRITICAL)
     @allure.story("User Carts")
@@ -81,7 +82,7 @@ class TestCartsCreate:
     @allure.story("Create Cart")
     def test_create_cart(self, api, new_cart_payload):
         response = api.post("/carts", json=new_cart_payload)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         cart = response.json()
         assert "id" in cart
 
@@ -89,10 +90,9 @@ class TestCartsCreate:
     @allure.story("Create Cart")
     def test_create_cart_preserves_products(self, api, new_cart_payload):
         response = api.post("/carts", json=new_cart_payload)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         cart = response.json()
-        assert "products" in cart
-        assert len(cart["products"]) == len(new_cart_payload["products"])
+        assert cart["products"] == new_cart_payload["products"]
 
 
 @pytest.mark.api
@@ -119,8 +119,7 @@ class TestCartsUpdate:
         payload = {"products": [{"productId": 7, "quantity": 1}]}
         response = api.patch("/carts/1", json=payload)
         assert response.status_code == 200
-        cart = response.json()
-        assert "products" in cart
+        assert response.json() == {"id": 1, **payload}
 
 
 @pytest.mark.api
