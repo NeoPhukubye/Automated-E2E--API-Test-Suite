@@ -209,11 +209,26 @@ class BaseAPIClient(ABC):
         pass
 
 
+class _SafeRetry(Retry):
+    """Retries a request only when doing so cannot repeat a write.
+
+    A 5xx to a POST or PATCH may arrive after the server has saved the change. A 403 (Cloudflare
+    challenge) or 429 means the request was turned away, so any method can be sent again.
+    """
+
+    TURNED_AWAY = (403, 429)
+
+    def is_retry(self, method: str, status_code: int, has_retry_after: bool = False) -> bool:
+        if status_code in self.TURNED_AWAY:
+            return bool(self.total)
+        return super().is_retry(method, status_code, has_retry_after)
+
+
 class APIClient(BaseAPIClient):
     """Synchronous HTTP client wrapping requests for the FakeStore API.
 
     Provides automatic retries (configurable attempts with exponential backoff for
-    403/429/5xx), configurable timeouts, SSL verification, session management,
+    403/429, and for 5xx when the method is idempotent), configurable timeouts, SSL verification, session management,
     and detailed request/response logging for debugging.
     """
 
@@ -238,21 +253,14 @@ class APIClient(BaseAPIClient):
         )
         self.session.verify = verify_ssl
 
-        retry_strategy = Retry(
+        retry_strategy = _SafeRetry(
             total=retries,
             backoff_factor=2,
             status_forcelist=[403, 429, 500, 502, 503, 504],
-            allowed_methods=[
-                "GET",
-                "POST",
-                "PUT",
-                "PATCH",
-                "DELETE",
-                "OPTIONS",
-                "HEAD",
-                "TRACE",
-            ],
+            allowed_methods=["GET", "PUT", "DELETE", "OPTIONS", "HEAD", "TRACE"],
             respect_retry_after_header=True,
+            # Return the last response rather than raise, so that tests can assert on its status.
+            raise_on_status=False,
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
         self.session.mount("http://", adapter)
