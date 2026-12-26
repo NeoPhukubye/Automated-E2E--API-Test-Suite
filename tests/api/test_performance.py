@@ -66,7 +66,7 @@ class TestResponseTimeSLA:
             "category": "electronics",
         }
         response = api.post("/products", json=payload)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         assert response.elapsed.total_seconds() < self.SLA_WRITE
 
     @allure.severity(allure.severity_level.NORMAL)
@@ -74,7 +74,7 @@ class TestResponseTimeSLA:
     def test_login_sla(self, api):
         """Login should respond within write SLA."""
         response = api.post("/auth/login", json={"username": "mor_2314", "password": "83r5^_"})
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         assert response.elapsed.total_seconds() < self.SLA_WRITE
 
 
