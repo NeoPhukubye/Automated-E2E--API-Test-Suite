@@ -62,7 +62,7 @@ class TestUsersCreate:
     @allure.story("Create User")
     def test_create_user(self, api, new_user_payload):
         response = api.post("/users", json=new_user_payload)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         user = response.json()
         assert "id" in user
 
@@ -70,7 +70,7 @@ class TestUsersCreate:
     @allure.story("Create User")
     def test_create_user_returns_id(self, api, new_user_payload):
         response = api.post("/users", json=new_user_payload)
-        assert response.status_code in (200, 201)
+        assert response.status_code == 201
         user = response.json()
         assert isinstance(user["id"], int | float)
 
